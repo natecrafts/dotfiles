@@ -168,7 +168,9 @@ bindkey -v
 [ -x "$(command -v fdfind)" ] && alias fd="fdfind"
 
 function gpath() {
-  if [ -x "$(command -v xclip)" ] && cat /proc/version | grep -q "WSL" ; then
+  if [[ $(uname) == "Darwin" ]]; then
+    pwd | pbcopy
+  elif [ -x "$(command -v xclip)" ] && cat /proc/version | grep -q "WSL" ; then
     wslpath -w "$PWD" | xclip -selection clipboard
   else
     pwd | xclip -selection clipboard
