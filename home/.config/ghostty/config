@@ -26,5 +26,6 @@ theme = dark:Catppuccin Frappe,light:Catppuccin Latte
 # theme = Builtin Solarized Dark
 
 # KEYBOARD
-# Enable Shift+Enter for AI tools
-keybind = shift+enter=text:\x1b\r
+# Send ESC on Ctrl+[
+# See https://github.com/ghostty-org/ghostty/issues/2976#issuecomment-2544110951
+keybind = ctrl+left_bracket=text:\x1b
