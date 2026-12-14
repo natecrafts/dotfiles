@@ -11,6 +11,7 @@ import stat
 import tomllib
 from collections.abc import Sequence, Set
 from dataclasses import dataclass
+from itertools import groupby
 from pathlib import Path
 from typing import Literal
 
@@ -75,12 +76,18 @@ def load_ignore_config(
     return frozenset(excluded_paths)
 
 
-@dataclass
-class InstallStep:
-    kind: Literal["ensure_dir", "ensure_symlink", "fail", "blocked"]
-    source: Path
-    target: Path
-    reason: str | None = None
+@dataclass(frozen=True)
+class DesiredEntry:
+    src_path: Path
+    dest_path: Path
+    kind: Literal["directory", "symlink"]
+
+
+@dataclass(frozen=True)
+class ValidationError:
+    src_path: Path
+    dest_path: Path
+    reason: str
 
 
 def find_containing_src_dir(path: Path, src_dirs: Sequence[Path]) -> Path | None:
@@ -90,33 +97,32 @@ def find_containing_src_dir(path: Path, src_dirs: Sequence[Path]) -> Path | None
     return None
 
 
-def is_correct_symlink(target: Path, source: Path) -> bool:
-    if not target.is_symlink():
+def is_correct_symlink(dest_path: Path, src_path: Path) -> bool:
+    if not dest_path.is_symlink():
         return False
 
     # This repository is the sole authority for the symlinks it manages.
     # Accept only the exact relative link this installer would create.
-    relative = os.path.relpath(source, start=target.parent)
-    return os.readlink(target) == relative
+    relative = os.path.relpath(src_path, start=dest_path.parent)
+    return os.readlink(dest_path) == relative
 
 
-def find_destination_error(target: Path, *, link_source: Path | None) -> str | None:
-    """Check for a real directory when no link source is required."""
+def find_destination_error(entry: DesiredEntry) -> str | None:
     try:
-        mode = target.lstat().st_mode
+        mode = entry.dest_path.lstat().st_mode
     except FileNotFoundError:
         return None
     except OSError as error:
         return f"Cannot inspect destination: {error}"
 
-    if link_source is None:
+    if entry.kind == "directory":
         if stat.S_ISLNK(mode):
             return "Cannot ensure directory: destination is a symlink."
         if not stat.S_ISDIR(mode):
             return "Cannot create directory: destination is a file."
     elif stat.S_ISLNK(mode):
         try:
-            if not is_correct_symlink(target, link_source):
+            if not is_correct_symlink(entry.dest_path, entry.src_path):
                 return "Destination already exists as a different symlink."
         except OSError as error:
             return f"Cannot inspect destination: {error}"
@@ -139,162 +145,156 @@ def find_source_exclusion(
     return None
 
 
-def plan_install(
+def collect_source_entries(
     src_dirs: Sequence[Path],
     dest_dir: Path,
     excluded_paths: Set[str],
     repo_root: Path,
-) -> list[InstallStep]:
-    steps: list[InstallStep] = []
-    children: dict[Path, list[Path]] = {}
+) -> tuple[list[DesiredEntry], list[ValidationError]]:
+    """Describe the desired entries without inspecting the destination."""
+    entries: list[DesiredEntry] = []
+    errors: list[ValidationError] = []
 
-    def collect_sources(src_dir: Path, current_dest_dir: Path) -> None:
-        try:
-            entries = sorted(src_dir.iterdir())
-        except OSError as error:
-            steps.append(
-                InstallStep(
-                    kind="fail",
-                    source=src_dir,
-                    target=current_dest_dir,
-                    reason=f"Cannot list source directory: {error}",
-                )
-            )
-            return
-
-        children[src_dir] = []
-        for entry in entries:
-            if entry.is_relative_to(repo_root):
-                relative_path = entry.relative_to(repo_root).as_posix()
-                if relative_path in excluded_paths:
-                    continue
-            target = current_dest_dir / entry.name
-            reason = find_source_error(entry)
-            if reason is not None:
-                steps.append(
-                    InstallStep(kind="fail", source=entry, target=target, reason=reason)
-                )
-                continue
-            if not entry.is_symlink() and entry.is_dir():
-                collect_sources(entry, target)
-                if entry not in children:
-                    continue
-            children[src_dir].append(entry)
-
-    def record_descendants_as_not_run(source: Path, target: Path) -> None:
-        # Every source entry still needs a status line. Use the collected entries
-        # so we never inspect destination paths below an incompatible entry.
-        for entry in children.get(source, []):
-            dest_path = target / entry.name
-            steps.append(InstallStep(kind="blocked", source=entry, target=dest_path))
-            record_descendants_as_not_run(entry, dest_path)
-
-    def visit(current_src_dirs: Sequence[Path], current_dest_dir: Path) -> None:
-        entries_by_name: dict[str, list[Path]] = {}
-        for src_dir in current_src_dirs:
-            for entry in children.get(src_dir, []):
-                entries_by_name.setdefault(entry.name, []).append(entry)
-
-        for name, entries in sorted(entries_by_name.items()):
-            target = current_dest_dir / name
-            reason: str | None
-            containing_src_dir = find_containing_src_dir(target, src_dirs)
-            if containing_src_dir is not None:
-                reason = f"Target overlaps source directory {containing_src_dir}."
-            elif all(entry in children for entry in entries):
-                reason = find_destination_error(target, link_source=None)
-                if reason is None:
-                    for entry in entries:
-                        steps.append(
-                            InstallStep(kind="ensure_dir", source=entry, target=target)
-                        )
-                    visit(current_src_dirs=entries, current_dest_dir=target)
-                    continue
-            elif len(entries) > 1:
-                reason = "Multiple sources claim this path."
-            else:
-                (source,) = entries
-                reason = find_destination_error(target, link_source=source)
-                if reason is None:
-                    steps.append(
-                        InstallStep(kind="ensure_symlink", source=source, target=target)
-                    )
-                    continue
-
-            for entry in entries:
-                steps.append(
-                    InstallStep(kind="fail", source=entry, target=target, reason=reason)
-                )
-                record_descendants_as_not_run(entry, target)
-
-    # Validate all source roots before scanning any of their contents.
+    # An explicit source argument must not bypass an exclusion.
     for src_dir in src_dirs:
         exclusion = find_source_exclusion(src_dir, repo_root, excluded_paths)
         if exclusion is not None:
-            steps.append(
-                InstallStep(
-                    kind="fail",
-                    source=src_dir,
-                    target=dest_dir,
-                    reason=f"Excluded by ignore.excluded_paths: {exclusion!r}.",
-                )
-            )
-    if steps:
-        return steps
+            reason = f"Excluded by ignore.excluded_paths: {exclusion!r}."
+            errors.append(ValidationError(src_dir, dest_dir, reason))
+    if errors:
+        return entries, errors
+
+    def collect_directory(src_dir: Path, dest_dir: Path, *, is_root: bool) -> None:
+        try:
+            children = sorted(src_dir.iterdir())
+        except OSError as error:
+            message = f"Cannot list source directory: {error}"
+            errors.append(ValidationError(src_dir, dest_dir, message))
+            return
+
+        if not is_root:
+            entries.append(DesiredEntry(src_dir, dest_dir, kind="directory"))
+
+        for src_path in children:
+            if src_path.is_relative_to(repo_root):
+                relative_path = src_path.relative_to(repo_root).as_posix()
+                if relative_path in excluded_paths:
+                    continue
+            dest_path = dest_dir / src_path.name
+            reason = find_source_error(src_path)
+            if reason is not None:
+                errors.append(ValidationError(src_path, dest_path, reason))
+            elif not src_path.is_symlink() and src_path.is_dir():
+                collect_directory(src_path, dest_path, is_root=False)
+            else:
+                entries.append(DesiredEntry(src_path, dest_path, kind="symlink"))
 
     for src_dir in src_dirs:
-        collect_sources(src_dir, dest_dir)
-    visit(src_dirs, dest_dir)
-    return steps
+        collect_directory(src_dir, dest_dir, is_root=True)
+    return entries, errors
+
+
+def validate_destinations(
+    entries: Sequence[DesiredEntry], src_dirs: Sequence[Path]
+) -> list[ValidationError]:
+    """Check entries sorted by destination, with parents before their children."""
+    errors = []
+    invalid_paths = set()
+    for dest_path, group in groupby(entries, key=lambda entry: entry.dest_path):
+        # Never inspect a path through an incompatible parent, such as a symlink.
+        if any(parent in invalid_paths for parent in dest_path.parents):
+            continue
+
+        claims = list(group)
+        containing_src_dir = find_containing_src_dir(dest_path, src_dirs)
+        reason: str | None
+        if containing_src_dir is not None:
+            reason = f"Target overlaps source directory {containing_src_dir}."
+        elif len(claims) > 1 and any(entry.kind != "directory" for entry in claims):
+            reason = "Multiple sources claim this path."
+        else:
+            # Only real directories can share a destination, so one check suffices.
+            reason = find_destination_error(claims[0])
+
+        if reason is not None:
+            invalid_paths.add(dest_path)
+            for entry in claims:
+                errors.append(ValidationError(entry.src_path, dest_path, reason))
+    return errors
 
 
 def print_install_status(
-    source: str, target: str, status: str, reason: str | None = None
+    src_path: str, dest_path: str, status: str, reason: str | None = None
 ) -> None:
-    message = f"{source} -> {target} ... {status}"
+    message = f"{src_path} -> {dest_path} ... {status}"
     if reason is not None:
         message += f"\n  {reason}"
     print(message, flush=True)
 
 
-def run_install(steps: Sequence[InstallStep], *, dry_run: bool) -> bool:
-    failed = any(step.kind == "fail" for step in steps)
-    for step in steps:
-        reason = step.reason
-        if step.kind == "fail":
-            status = "FAIL"
-        elif failed or step.kind == "blocked":
+def report_validation_errors(
+    entries: Sequence[DesiredEntry], errors: Sequence[ValidationError]
+) -> None:
+    for error in errors:
+        print_install_status(
+            src_path=str(error.src_path),
+            dest_path=str(error.dest_path),
+            status="FAIL",
+            reason=error.reason,
+        )
+    failed_src_paths = {error.src_path for error in errors}
+    for entry in entries:
+        if entry.src_path not in failed_src_paths:
+            print_install_status(
+                src_path=str(entry.src_path),
+                dest_path=str(entry.dest_path),
+                status="NOT_RUN",
+            )
+
+
+def ensure_entry(
+    entry: DesiredEntry, *, dry_run: bool
+) -> Literal["WOULD_ENSURE", "WOULD_CREATE", "ALREADY_LINKED", "SUCCESS"]:
+    if entry.kind == "directory":
+        if entry.dest_path.is_symlink():
+            raise FileExistsError("Cannot ensure directory: destination is a symlink.")
+        if dry_run:
+            return "WOULD_ENSURE"
+
+        entry.dest_path.mkdir(exist_ok=True)
+        return "SUCCESS"
+
+    if is_correct_symlink(entry.dest_path, entry.src_path):
+        return "ALREADY_LINKED"
+    if dry_run:
+        return "WOULD_CREATE"
+
+    link = os.path.relpath(entry.src_path, start=entry.dest_path.parent)
+    entry.dest_path.symlink_to(link)
+    return "SUCCESS"
+
+
+def run_install(entries: Sequence[DesiredEntry], *, dry_run: bool) -> bool:
+    failed = False
+    for entry in entries:
+        reason = None
+        if failed:
             status = "NOT_RUN"
         else:
             try:
-                if step.kind == "ensure_dir":
-                    if step.target.is_symlink():
-                        raise FileExistsError(
-                            "Cannot ensure directory: destination is a symlink."
-                        )
-                    if not dry_run:
-                        step.target.mkdir(exist_ok=True)
-                    status = "WOULD_ENSURE" if dry_run else "SUCCESS"
-                elif is_correct_symlink(step.target, step.source):
-                    status = "ALREADY_LINKED"
-                elif dry_run:
-                    status = "WOULD_CREATE"
-                else:
-                    link = os.path.relpath(step.source, start=step.target.parent)
-                    step.target.symlink_to(link)
-                    status = "SUCCESS"
+                status = ensure_entry(entry, dry_run=dry_run)
             except OSError as error:
                 status = "FAIL"
                 reason = str(error)
                 failed = True
         print_install_status(
-            source=str(step.source),
-            target=str(step.target),
+            src_path=str(entry.src_path),
+            dest_path=str(entry.dest_path),
             status=status,
             reason=reason,
         )
 
-    if not steps and not dry_run:
+    if not entries and not dry_run:
         print("Nothing to install; no changes needed.")
     return not failed
 
@@ -308,8 +308,16 @@ def install(
     dry_run: bool,
 ) -> bool:
     """Return whether installation or dry-run validation succeeded."""
-    steps = plan_install(src_dirs, dest_dir, excluded_paths, repo_root)
-    return run_install(steps, dry_run=dry_run)
+    entries, errors = collect_source_entries(
+        src_dirs, dest_dir, excluded_paths, repo_root
+    )
+    # Group shared destinations and ensure directories precede their contents.
+    entries.sort(key=lambda entry: entry.dest_path)
+    errors.extend(validate_destinations(entries, src_dirs))
+    if errors:
+        report_validation_errors(entries, errors)
+        return False
+    return run_install(entries, dry_run=dry_run)
 
 
 def validate_directory(raw_path: str, *, role: str) -> Path:
@@ -341,76 +349,70 @@ def validate_directory(raw_path: str, *, role: str) -> Path:
 
 
 def validate_directories(
-    raw_sources: Sequence[str], raw_destination: str
+    raw_src_dirs: Sequence[str], raw_dest_dir: str
 ) -> tuple[list[Path], Path]:
-    sources: dict[Path, str] = {}
+    src_dirs: dict[Path, str] = {}
     errors = []
-    for raw_source in raw_sources:
+    for raw_src_dir in raw_src_dirs:
         try:
-            source = validate_directory(raw_source, role="Source")
+            src_dir = validate_directory(raw_src_dir, role="Source")
         except (OSError, RuntimeError, ValueError) as error:
             errors.append(str(error))
             continue
-        for other, raw_other in sources.items():
-            if source == other:
+        for other, raw_other in src_dirs.items():
+            if src_dir == other:
                 errors.append(
-                    f"Duplicate source directories: {raw_other} and {raw_source}."
+                    f"Duplicate source directories: {raw_other} and {raw_src_dir}."
                 )
-            elif source.is_relative_to(other) or other.is_relative_to(source):
+            elif src_dir.is_relative_to(other) or other.is_relative_to(src_dir):
                 errors.append(
-                    f"Nested source directories: {raw_other} and {raw_source}."
+                    f"Nested source directories: {raw_other} and {raw_src_dir}."
                 )
-        sources.setdefault(source, raw_source)
+        src_dirs.setdefault(src_dir, raw_src_dir)
 
     try:
-        destination = validate_directory(raw_destination, role="Destination")
+        dest_dir = validate_directory(raw_dest_dir, role="Destination")
     except (OSError, RuntimeError, ValueError) as error:
         errors.append(str(error))
         raise ValueError("\n  ".join(errors)) from error
 
-    for source in sources:
-        if destination.is_relative_to(source):
+    for src_dir in src_dirs:
+        if dest_dir.is_relative_to(src_dir):
             errors.append(
-                f"Destination directory {destination} must be outside "
-                f"source directory {source}."
+                f"Destination directory {dest_dir} must be outside "
+                f"source directory {src_dir}."
             )
     if errors:
         raise ValueError("\n  ".join(errors))
-    return list(sources), destination
+    return list(src_dirs), dest_dir
 
 
-def main(args: Sequence[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         description=__doc__.splitlines()[0] if __doc__ else None
     )
-    subcommands = parser.add_subparsers(dest="command", required=True)
-    install_parser = subcommands.add_parser(
-        "install", help="symlink the contents of source directories"
-    )
-    install_parser.add_argument(
+    parser.add_argument(
         "src_dirs", nargs="+", metavar="source", help="source directories"
     )
-    install_parser.add_argument(
+    parser.add_argument(
         "--dest-dir",
         default="~",
         help="existing destination directory (default: $HOME)",
     )
-    install_parser.add_argument(
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="show what install would do without making changes",
     )
     try:
-        parsed_args = parser.parse_args(args)
+        args = parser.parse_args(argv)
     except SystemExit as error:
         if isinstance(error.code, int):
             return error.code
         return 1
 
     try:
-        src_dirs, dest_dir = validate_directories(
-            parsed_args.src_dirs, parsed_args.dest_dir
-        )
+        src_dirs, dest_dir = validate_directories(args.src_dirs, args.dest_dir)
 
         config_path = Path(__file__).resolve().with_name("dotfiles.toml")
         excluded_paths = load_ignore_config(
@@ -422,13 +424,13 @@ def main(args: Sequence[str] | None = None) -> int:
             dest_dir=dest_dir,
             excluded_paths=excluded_paths,
             repo_root=config_path.parent,
-            dry_run=parsed_args.dry_run,
+            dry_run=args.dry_run,
         )
         return 0 if success else 1
     except (OSError, RuntimeError, ValueError) as error:
         print_install_status(
-            source=", ".join(parsed_args.src_dirs),
-            target=parsed_args.dest_dir,
+            src_path=", ".join(args.src_dirs),
+            dest_path=args.dest_dir,
             status="FAIL",
             reason=str(error),
         )

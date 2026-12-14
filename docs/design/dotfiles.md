@@ -19,17 +19,17 @@ directories for `home` and `linux`.
 
 ```sh
 # Preview the installation without changing anything.
-./dotfiles.py install home --dry-run
+./dotfiles.py home --dry-run
 
 # Install into your home directory.
-./dotfiles.py install home
+./dotfiles.py home
 
 # Combine shared settings with Linux-specific settings.
-./dotfiles.py install home linux
+./dotfiles.py home linux
 
 # Try the installation in a separate, existing directory.
 mkdir destination
-./dotfiles.py install home linux --dest-dir destination
+./dotfiles.py home linux --dest-dir destination
 ```
 
 ## Examples
@@ -42,10 +42,10 @@ linux/.config/terminal.toml
 destination/.config/personal.toml
 ```
 
-- **Install one source.** `./dotfiles.py install home --dest-dir destination`
+- **Install one source.** `./dotfiles.py home --dest-dir destination`
   adds a link for `editor.toml` alongside `personal.toml`.
 - **Combine two sources.** Run the command again with `linux` included:
-  `./dotfiles.py install home linux --dest-dir destination`. The installer
+  `./dotfiles.py home linux --dest-dir destination`. The installer
   keeps the editor link and adds the terminal link in the same directory:
 
 ```text

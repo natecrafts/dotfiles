@@ -23,7 +23,7 @@ def test_rejects_empty_source_instead_of_installing_current_directory(
     dest_dir.mkdir()
     monkeypatch.chdir(src_dir)
 
-    assert main(["install", "", "--dest-dir", str(dest_dir)]) == 1
+    assert main(["", "--dest-dir", str(dest_dir)]) == 1
     assert "Source path must not be empty" in capsys.readouterr().out
     assert list(dest_dir.iterdir()) == []
 
@@ -38,7 +38,7 @@ def test_rejects_empty_destination_instead_of_writing_to_current_directory(
     dest_dir.mkdir()
     monkeypatch.chdir(dest_dir)
 
-    assert main(["install", str(src_dir), "--dest-dir", ""]) == 1
+    assert main([str(src_dir), "--dest-dir", ""]) == 1
     assert "Destination path must not be empty" in capsys.readouterr().out
     assert list(dest_dir.iterdir()) == []
 
@@ -51,7 +51,7 @@ def test_install_names_src_path_that_is_not_a_dir(
     dest_dir = tmp_path / "destination"
     dest_dir.mkdir()
 
-    assert main(["install", str(src_file), "--dest-dir", str(dest_dir)]) == 1
+    assert main([str(src_file), "--dest-dir", str(dest_dir)]) == 1
     captured = capsys.readouterr()
     assert f"Source path is not a directory: {src_file}" in captured.out
 
@@ -64,7 +64,7 @@ def test_install_names_dest_path_that_is_not_a_dir(
     dest_file = tmp_path / "destination.txt"
     dest_file.touch()
 
-    assert main(["install", str(src_dir), "--dest-dir", str(dest_file)]) == 1
+    assert main([str(src_dir), "--dest-dir", str(dest_file)]) == 1
     captured = capsys.readouterr()
     assert f"Destination path is not a directory: {dest_file}" in captured.out
 
@@ -77,7 +77,6 @@ def test_install_rejects_dest_dir_equal_to_src_dir(
     first_src_dir.mkdir()
     overlapping_src_dir.mkdir()
     args = [
-        "install",
         str(first_src_dir),
         str(overlapping_src_dir),
         "--dest-dir",
@@ -103,7 +102,6 @@ def test_install_rejects_dest_dir_inside_src_dir(
     overlapping_src_dir.mkdir()
     dest_dir.mkdir()
     args = [
-        "install",
         str(first_src_dir),
         str(overlapping_src_dir),
         "--dest-dir",
@@ -128,7 +126,7 @@ def test_rejects_nested_destination_with_two_leading_slashes(
     (src_dir / "settings.toml").touch()
     alternate_dest = f"/{dest_dir}"
 
-    assert main(["install", str(src_dir), "--dest-dir", alternate_dest]) == 1
+    assert main([str(src_dir), "--dest-dir", alternate_dest]) == 1
     assert "must be outside source directory" in capsys.readouterr().out
     assert list(dest_dir.iterdir()) == []
 
@@ -143,7 +141,7 @@ def test_rejects_duplicate_sources_after_normalizing_paths(
     dest_dir.mkdir()
     duplicate = f"{src_dir}/../source"
 
-    assert main(["install", str(src_dir), duplicate, "--dest-dir", str(dest_dir)]) == 1
+    assert main([str(src_dir), duplicate, "--dest-dir", str(dest_dir)]) == 1
     output = capsys.readouterr().out
     assert "Duplicate source" in output
     assert str(src_dir) in output
@@ -160,7 +158,7 @@ def test_rejects_nested_sources_even_when_child_is_supplied_first(
     dest_dir = tmp_path / "destination"
     dest_dir.mkdir()
 
-    assert main(["install", str(child), str(parent), "--dest-dir", str(dest_dir)]) == 1
+    assert main([str(child), str(parent), "--dest-dir", str(dest_dir)]) == 1
     output = capsys.readouterr().out
     assert "Nested source" in output
     assert str(child) in output
@@ -182,7 +180,7 @@ def test_rejects_symlinks_at_both_directory_roots(
     src_link = tmp_path / "source-link"
     dest_link = tmp_path / "destination-link"
 
-    assert main(["install", str(src_link), "--dest-dir", str(dest_link)]) == 1
+    assert main([str(src_link), "--dest-dir", str(dest_link)]) == 1
     output = capsys.readouterr().out
     assert f"{src_link} is a symlink" in output
     assert f"{dest_link} is a symlink" in output
@@ -200,7 +198,6 @@ def test_dry_run_rejects_intermediate_symlinks_before_collapsing_parent_paths(
     dest_link = tmp_path / "dest-parent-link"
     dest_link.symlink_to(".", target_is_directory=True)
     args = [
-        "install",
         str(src_link / ".." / "source"),
         "--dest-dir",
         str(dest_link / "destination"),
@@ -223,7 +220,7 @@ def test_rejects_symlink_in_default_destination(
     home_link.symlink_to("home", target_is_directory=True)
     monkeypatch.setenv("HOME", str(home_link))
 
-    assert main(["install", str(src_dir)]) == 1
+    assert main([str(src_dir)]) == 1
     assert f"{home_link} is a symlink" in capsys.readouterr().out
 
 
@@ -237,7 +234,6 @@ def test_reports_all_invalid_arguments_before_inspecting_source_entries(
     second = tmp_path / "missing-second"
     dest_dir = tmp_path / "missing-destination"
     args = [
-        "install",
         str(first),
         str(src_dir),
         str(second),
@@ -263,7 +259,6 @@ def test_dry_run_reports_shared_directory_for_each_source(
     dest_dir = tmp_path / "destination"
     dest_dir.mkdir()
     args = [
-        "install",
         str(first_src_dir),
         str(second_src_dir),
         "--dest-dir",
@@ -291,7 +286,7 @@ def test_install_creates_relative_symlink_to_src_file(tmp_path: Path) -> None:
     settings_file.touch()
     dest_link = dest_dir / ".config" / "settings.toml"
 
-    assert main(["install", str(src_dir), "--dest-dir", str(dest_dir)]) == 0
+    assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 0
     assert dest_link.readlink() == Path("../../source/.config/settings.toml")
 
 
@@ -307,7 +302,7 @@ def test_install_reports_correct_existing_symlink_as_already_linked(
     dest_link = dest_dir / "settings.toml"
     dest_link.symlink_to("../source/settings.toml")
 
-    assert main(["install", str(src_dir), "--dest-dir", str(dest_dir)]) == 0
+    assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 0
     assert capsys.readouterr().out.splitlines() == [
         f"{settings_file} -> {dest_link} ... ALREADY_LINKED",
     ]
@@ -335,9 +330,7 @@ def test_dry_run_reports_conflicts_without_changing_the_tree(
     src_dir = tmp_path / "source"
     dest_dir = tmp_path / "destination"
 
-    assert (
-        main(["install", str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]) == 1
-    )
+    assert main([str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]) == 1
     output = capsys.readouterr().out
     assert "Cannot create symlink: destination is a directory." in output
     assert "Cannot create directory: destination is a file." in output
@@ -363,7 +356,7 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     create_filesystem(tmp_path, initial_state)
     src_dir = tmp_path / "source"
     dest_dir = tmp_path / "destination"
-    args = ["install", str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]
+    args = [str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]
 
     assert main(args) == 1
     output = capsys.readouterr().out
@@ -391,7 +384,7 @@ def test_reports_both_sources_claiming_the_same_file(
     (first_dir / "settings.toml").touch()
     (second_dir / "settings.toml").touch()
 
-    args = ["install", str(first_dir), str(second_dir), "--dest-dir", str(dest_dir)]
+    args = [str(first_dir), str(second_dir), "--dest-dir", str(dest_dir)]
     assert main(args) == 1
     output = capsys.readouterr().out
     assert str(first_dir / "settings.toml") in output
@@ -401,7 +394,7 @@ def test_reports_both_sources_claiming_the_same_file(
 
 
 def test_usage_errors_still_go_to_stderr(capsys: pytest.CaptureFixture[str]) -> None:
-    assert main(("install",)) == 2
+    assert main([]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
     assert "the following arguments are required: source" in captured.err

@@ -39,7 +39,7 @@
 - Use `any()` and `all()` when you only need a boolean and the condition reads more clearly than a loop. Prefer an explicit loop when you need to report which item failed or perform multiple checks per item. Don't extract a helper just to use `any()` or `all()`.
 - In user-facing errors, name the specific path, option, or value that failed and explain why. Use the same terms as CLI help and configuration.
 - Have `main()` always return an integer exit code. The `if __name__ == "__main__":` block should contain only `raise SystemExit(main())`.
-- For `argparse` CLIs, give `main()` an `args: Sequence[str] | None = None` parameter and pass it to `parse_args()`.
+- For `argparse` CLIs, give `main()` an `argv: Sequence[str] | None = None` parameter and parse it with `args = parser.parse_args(argv)`.
 
 ### Testing
 
