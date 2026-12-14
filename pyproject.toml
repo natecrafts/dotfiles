@@ -1,0 +1,33 @@
+[dependency-groups]
+test = ["pytest>=8.3,<10"]
+
+[tool.ruff]
+line-length = 88
+# Target the oldest Python version the script supports.
+target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+    # Import style and placement.
+    "E4",
+    # Statement and comparison style.
+    "E7",
+    # Parsing and I/O error family.
+    "E9",
+    # Lines over the configured length.
+    "E501",
+    # Pyflakes checks, such as undefined names and unused imports.
+    "F",
+    # isort-style import ordering and grouping.
+    "I",
+    # pyupgrade-style modernization for the target Python version.
+    # tool.ruff.target-version affects this.
+    "UP",
+]
+# Note: Consider using Flake8 only for rules that Ruff does not
+# cover, such as self-implemented rules.
+
+[tool.pytest.ini_options]
+minversion = "8.3"
+testpaths = ["tests"]
+pythonpath = ["."]

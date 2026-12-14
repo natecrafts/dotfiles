@@ -1,0 +1,10 @@
+[ignore]
+# Exact paths relative to the dotfiles repo root. Use / between path components.
+# No globs. A matching directory is skipped with its contents. A matching symlink
+# is skipped by its own path, not its target.
+excluded_paths = [
+    ".git",
+    ".venv",
+    "README.md",
+    "mise/README.md",
+]
