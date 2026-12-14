@@ -249,13 +249,19 @@ def test_reports_all_invalid_arguments_before_inspecting_source_entries(
     assert "broken-link" not in output
 
 
-def test_dry_run_reports_shared_directory_for_each_source(
+def test_dry_run_reports_files_and_source_symlinks_but_not_shared_directories(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     first_src_dir = tmp_path / "first"
     second_src_dir = tmp_path / "second"
     (first_src_dir / ".config").mkdir(parents=True)
     (second_src_dir / ".config").mkdir(parents=True)
+    settings_file = first_src_dir / ".config/settings.toml"
+    settings_file.touch()
+    themes_dir = tmp_path / "themes"
+    themes_dir.mkdir()
+    themes_link = second_src_dir / ".config/themes-link"
+    themes_link.symlink_to(themes_dir, target_is_directory=True)
     dest_dir = tmp_path / "destination"
     dest_dir.mkdir()
     args = [
@@ -270,13 +276,28 @@ def test_dry_run_reports_shared_directory_for_each_source(
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 2
     assert set(lines) == {
-        f"{first_src_dir}/.config -> {dest_dir}/.config ... WOULD_ENSURE",
-        f"{second_src_dir}/.config -> {dest_dir}/.config ... WOULD_ENSURE",
+        f"{settings_file} -> {dest_dir}/.config/settings.toml ... WOULD_CREATE",
+        f"{themes_link} -> {dest_dir}/.config/themes-link ... WOULD_CREATE",
     }
     assert list(dest_dir.iterdir()) == []
 
 
-def test_install_creates_relative_symlink_to_src_file(tmp_path: Path) -> None:
+def test_install_creates_empty_directories_silently(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src_dir = tmp_path / "source"
+    (src_dir / "empty").mkdir(parents=True)
+    dest_dir = tmp_path / "destination"
+    dest_dir.mkdir()
+
+    assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 0
+    assert (dest_dir / "empty").is_dir()
+    assert capsys.readouterr().out == ""
+
+
+def test_install_creates_relative_symlink_to_src_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     src_dir = tmp_path / "source"
     src_config_dir = src_dir / ".config"
     dest_dir = tmp_path / "destination"
@@ -288,6 +309,7 @@ def test_install_creates_relative_symlink_to_src_file(tmp_path: Path) -> None:
 
     assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 0
     assert dest_link.readlink() == Path("../../source/.config/settings.toml")
+    assert capsys.readouterr().out == f"{settings_file} -> {dest_link} ... SUCCESS\n"
 
 
 def test_install_reports_correct_existing_symlink_as_already_linked(
@@ -362,7 +384,8 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     output = capsys.readouterr().out
     blocked = src_dir / "settings/nested"
     blocked_dest = dest_dir / "settings/nested"
-    assert f"{blocked} -> {blocked_dest} ... NOT_RUN" in output
+    assert f"{src_dir}/settings -> {dest_dir}/settings ... FAIL" in output
+    assert f"{blocked} -> {blocked_dest} ..." not in output
     assert f"{blocked}/editor.toml -> {blocked_dest}/editor.toml ... NOT_RUN" in output
     assert str(src_dir / "settings/broken-link") in output
     assert "missing" in output.lower()

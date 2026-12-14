@@ -32,6 +32,9 @@ mkdir destination
 ./dotfiles.py home linux --dest-dir destination
 ```
 
+Both previews and installs report each source file and symlink. Real directories
+are created as needed and reported only if something goes wrong.
+
 ## Examples
 
 Suppose you have these files:

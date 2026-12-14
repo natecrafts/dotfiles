@@ -244,7 +244,7 @@ def report_validation_errors(
         )
     failed_src_paths = {error.src_path for error in errors}
     for entry in entries:
-        if entry.src_path not in failed_src_paths:
+        if entry.kind == "symlink" and entry.src_path not in failed_src_paths:
             print_install_status(
                 src_path=str(entry.src_path),
                 dest_path=str(entry.dest_path),
@@ -254,14 +254,12 @@ def report_validation_errors(
 
 def ensure_entry(
     entry: DesiredEntry, *, dry_run: bool
-) -> Literal["WOULD_ENSURE", "WOULD_CREATE", "ALREADY_LINKED", "SUCCESS"]:
+) -> Literal["WOULD_CREATE", "ALREADY_LINKED", "SUCCESS"]:
     if entry.kind == "directory":
         if entry.dest_path.is_symlink():
             raise FileExistsError("Cannot ensure directory: destination is a symlink.")
-        if dry_run:
-            return "WOULD_ENSURE"
-
-        entry.dest_path.mkdir(exist_ok=True)
+        if not dry_run:
+            entry.dest_path.mkdir(exist_ok=True)
         return "SUCCESS"
 
     if is_correct_symlink(entry.dest_path, entry.src_path):
@@ -287,15 +285,13 @@ def run_install(entries: Sequence[DesiredEntry], *, dry_run: bool) -> bool:
                 status = "FAIL"
                 reason = str(error)
                 failed = True
-        print_install_status(
-            src_path=str(entry.src_path),
-            dest_path=str(entry.dest_path),
-            status=status,
-            reason=reason,
-        )
-
-    if not entries and not dry_run:
-        print("Nothing to install; no changes needed.")
+        if entry.kind == "symlink" or status == "FAIL":
+            print_install_status(
+                src_path=str(entry.src_path),
+                dest_path=str(entry.dest_path),
+                status=status,
+                reason=reason,
+            )
     return not failed
 
 
