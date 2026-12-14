@@ -388,7 +388,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         description=__doc__.splitlines()[0] if __doc__ else None
     )
     parser.add_argument(
-        "src_dirs", nargs="+", metavar="source", help="source directories"
+        "src_dirs", nargs="+", metavar="SRC_DIR", help="one or more source directories"
     )
     parser.add_argument(
         "--dest-dir",

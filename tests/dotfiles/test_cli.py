@@ -420,4 +420,4 @@ def test_usage_errors_still_go_to_stderr(capsys: pytest.CaptureFixture[str]) -> 
     assert main([]) == 2
     captured = capsys.readouterr()
     assert captured.out == ""
-    assert "the following arguments are required: source" in captured.err
+    assert "the following arguments are required: SRC_DIR" in captured.err
