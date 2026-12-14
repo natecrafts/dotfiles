@@ -1,4 +1,4 @@
-# Repository guidance
+# Recommendations for agents
 
 ## Collaboration
 
@@ -26,17 +26,23 @@
 
 ### Code style
 
+- Prefer code that is easy to follow over code that is merely concise. Minimize how much a reader must keep in mind at once. Use named intermediate values or explicit loops to separate distinct steps, and flatten deeply nested control flow. Keep concise idioms when they express one clear idea.
 - Prefer the standard library for small scripts.
-- Use `argparse` for command-line interfaces.
-- Annotate function parameters and return values. Let the type checker infer local variable types; add a local annotation only when inference causes a type-checking problem.
-- Do not use `Any` in annotations. Use a precise type, or use `object` for untyped input and narrow it with checks before use.
 - Name most functions with a verb phrase. Use an action verb for what the function does (`open_project`), or a form of "to be" for the state a predicate checks (`is_real_dir`). Keep conventional names like `main`.
 - Prefer keyword arguments when an argument's purpose isn't clear from the call site, especially for literals or several arguments of the same type. Keep positional arguments when their roles are obvious.
-- Prefer `str | None` when an absent string and an empty string mean different things. Prefer `None` for absence and check for it explicitly. A truthiness check is fine when you only care whether there is any text.
+- Use `None` to represent absence when it is distinct from a valid falsy value such as `""`, `0`, or `[]`. Check for `None` explicitly when that distinction matters.
+- Use separate assignments for independent calculations. Tuple assignment works well for swapping values or unpacking one result.
+- Use `any()` or `all()` for simple yes-or-no checks. Prefer a loop when you need to report which item failed.
+
+### Typing
+
+- Annotate function parameters and return values. Let the type checker infer local variable types; add a local annotation only when inference causes a type-checking problem.
+- Do not use `Any` in annotations. Use a precise type, or use `object` for untyped input and narrow it with checks before use.
 - For collection parameters, choose a type that supports the operations the function needs. Don't require a concrete type unless the function relies on it.
-- Prefer named intermediate values or a loop when a single expression combines multiple steps, such as normalizing and deduplicating CLI inputs.
-- Use separate assignments for independently computed values. Use tuple assignment where it expresses a single operation, such as swapping variables or unpacking one result.
-- Use `any()` and `all()` when you only need a boolean and the condition reads more clearly than a loop. Prefer an explicit loop when you need to report which item failed or perform multiple checks per item. Don't extract a helper just to use `any()` or `all()`.
+
+### Command-line interfaces
+
+- Use `argparse` for command-line interfaces.
 - In user-facing errors, name the specific path, option, or value that failed and explain why. Use the same terms as CLI help and configuration.
 - Have `main()` always return an integer exit code. The `if __name__ == "__main__":` block should contain only `raise SystemExit(main())`.
 - For `argparse` CLIs, give `main()` an `argv: Sequence[str] | None = None` parameter and parse it with `args = parser.parse_args(argv)`.
