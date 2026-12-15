@@ -5,6 +5,7 @@
 - When discussing specific code, include its location as `relative/path:line`, using the repository root as the base and the current line number in the working tree.
 - Answer questions first. Treat suggestions and requests for feedback as discussion, not permission to make changes. Only implement changes when explicitly requested or approved.
 - Before making substantial implementation changes, review the existing code and documentation. Clarify consequential ambiguities one question at a time, using concrete examples and recommendations. Challenge unnecessary complexity. Summarize the agreed requirements and proposed approach for approval before implementing. Once approved, exercise judgment over reversible implementation details without seeking further approval.
+- Before implementing a change, disclose meaningful side effects on the user's environment, even if they don't affect normal use. Explain what the change writes, modifies, starts, or sends outside its immediate task, and whether those effects persist, accumulate, or need cleanup.
 
 ## Implementation principles
 
@@ -27,6 +28,8 @@
 ### Code style
 
 - Prefer code that is easy to follow over code that is merely concise. Minimize how much a reader must keep in mind at once. Use named intermediate values or explicit loops to separate distinct steps, and flatten deeply nested control flow. Keep concise idioms when they express one clear idea.
+- Keep Python scripts standalone. Do not import one script from another. If scripts need to compose, use their command-line interfaces.
+- Avoid dynamic imports. Use ordinary `import` statements, including when tests import the script under test.
 - Prefer the standard library for small scripts.
 - Name most functions with a verb phrase. Use an action verb for what the function does (`open_project`), or a form of "to be" for the state a predicate checks (`is_real_dir`). Keep conventional names like `main`.
 - Prefer keyword arguments when an argument's purpose isn't clear from the call site, especially for literals or several arguments of the same type. Keep positional arguments when their roles are obvious.
@@ -51,6 +54,7 @@
 
 - Run tests with `.venv/bin/python -m pytest`.
 - Give test files recognizable extensions and directories extensionless names. Use descriptive names for symlinks. Reuse names across entry types only when the test depends on it.
+- Avoid `monkeypatch` in tests. When a test needs to substitute a dependency, pass it explicitly rather than replacing it at runtime.
 - Test CLI behavior by passing arguments directly to `main()` instead of patching `sys.argv`.
 - Test core logic directly where possible. Use temporary directories for filesystem tests and verify that planning or dry runs leave the destination unchanged.
 - Prefer separate, named tests over a boolean parameter that branches between scenarios. Repeat small amounts of setup when it keeps each test easy to read on its own.
