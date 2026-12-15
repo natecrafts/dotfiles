@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
-"""Pick a Git project with fzf and print its path and label as JSON.
+"""Pick a Git project with fzf and print its path and label as JSON."""
 
-home/.local/bin/project_picker.py is a symlink to project_picker.py at the
-root directory, created with:
-    ln -s ../../../project_picker.py home/.local/bin/project_picker.py
-"""
+# Create the symlink from the repository root:
+# ln -s ../../../project_picker.py home/.local/bin/project_picker.py
 
 import argparse
 import json

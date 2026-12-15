@@ -1,5 +1,8 @@
 """Switch to an open Kitty session from a temporary tab."""
 
+# Create the symlink from the repository root:
+# ln -s ../../../kitty_session_picker.py home/.config/kitty/kitty_session_picker.py
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

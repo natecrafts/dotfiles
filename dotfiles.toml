@@ -6,5 +6,5 @@ excluded_paths = [
     ".git",
     ".venv",
     "README.md",
-    "mise/README.md",
+    "home/.config/mise/README.md",
 ]

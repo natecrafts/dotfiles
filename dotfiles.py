@@ -1,8 +1,7 @@
 #!/usr/bin/env python3
-"""Install directories of dotfiles with relative symlinks.
+"""Install directories of dotfiles with relative symlinks."""
 
-See docs/design/dotfiles.md for the desired filesystem state and validation rules.
-"""
+# See docs/design/dotfiles.md for the desired filesystem state and validation rules.
 
 import argparse
 import errno
@@ -384,9 +383,7 @@ def validate_directories(
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(
-        description=__doc__.splitlines()[0] if __doc__ else None
-    )
+    parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "src_dirs", nargs="+", metavar="SRC_DIR", help="one or more source directories"
     )

@@ -1,9 +1,7 @@
-"""Run the project picker in an overlay and open its selection in Kitty.
+"""Run the project picker in an overlay and open its selection in Kitty."""
 
-home/.config/kitty/kitty_session_creator.py is a symlink to this script at the
-repo root, created with:
-    ln -s ../../../kitty_session_creator.py home/.config/kitty/kitty_session_creator.py
-"""
+# Create the symlink from the repository root:
+# ln -s ../../../kitty_session_creator.py home/.config/kitty/kitty_session_creator.py
 
 from __future__ import annotations
 
