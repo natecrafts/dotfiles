@@ -14,7 +14,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-MAX_REPO_DEPTH = 3
+MAX_REPO_DEPTH = 4
 
 
 def get_repositories(root_path: Path) -> list[str]:

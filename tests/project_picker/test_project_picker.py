@@ -30,11 +30,13 @@ def test_get_repositories_does_not_scan_git_metadata(tmp_path: Path) -> None:
     assert project_picker.get_repositories(tmp_path) == ["repo"]
 
 
-def test_get_repositories_stops_after_three_levels(tmp_path: Path) -> None:
-    (tmp_path / "team/apps/api/.git").mkdir(parents=True)
-    (tmp_path / "team/apps/services/worker/.git").mkdir(parents=True)
+def test_get_repositories_stops_after_four_levels(tmp_path: Path) -> None:
+    worktree = tmp_path / "team/api/worktrees/feature"
+    worktree.mkdir(parents=True)
+    (worktree / ".git").touch()
+    (worktree / "nested/.git").mkdir(parents=True)
 
-    assert project_picker.get_repositories(tmp_path) == ["team/apps/api"]
+    assert project_picker.get_repositories(tmp_path) == ["team/api/worktrees/feature"]
 
 
 def test_pick_repository_round_trips_a_path_with_spaces() -> None:
