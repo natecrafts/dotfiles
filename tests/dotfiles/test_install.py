@@ -11,7 +11,7 @@ from filesystem import (
     read_filesystem,
 )
 
-from dotfiles import install
+from dotfiles import find_source_error, install
 
 
 def test_installs_relative_links_and_empty_directories(tmp_path: Path) -> None:
@@ -417,6 +417,22 @@ def test_rejects_equivalent_relative_dest_link_with_extra_dot(tmp_path: Path) ->
     assert read_filesystem(tmp_path) == initial_state
 
 
+def test_reports_missing_source_path(tmp_path: Path) -> None:
+    assert find_source_error(tmp_path / "missing.txt") == "Source path is missing."
+
+
+def test_reports_file_in_place_of_directory_in_symlink_target(tmp_path: Path) -> None:
+    (tmp_path / "settings.txt").touch()
+    link = tmp_path / "settings-link"
+    link.symlink_to("settings.txt/editor.toml")
+
+    assert find_source_error(link) == (
+        "The source is a symlink. The target path uses a file as a directory.\n"
+        "  Target: settings.txt/editor.toml\n"
+        f"  Resolved target: {tmp_path.resolve()}/settings.txt/editor.toml"
+    )
+
+
 def test_dangling_src_link_prevents_all_changes_even_if_already_linked(
     tmp_path: Path,
 ) -> None:
@@ -591,9 +607,9 @@ def test_inaccessible_destination_does_not_hide_other_errors(
     assert not result
     output = capsys.readouterr().out
     assert f"{dest_dir}/a-new.txt ... NOT_RUN" in output
-    assert f"{locked}/editor.toml ... FAIL" in output
-    assert "Cannot inspect destination" in output
-    assert f"{dest_dir}/z-existing.txt ... FAIL" in output
+    assert f"  Destination: {locked}/editor.toml" in output
+    assert "FAIL: Cannot inspect destination" in output
+    assert f"  Destination: {dest_dir}/z-existing.txt" in output
     assert read_filesystem(tmp_path) == initial_state
 
 
@@ -628,7 +644,9 @@ def test_dry_run_does_not_predict_write_permissions(
             repo_root=tmp_path,
             dry_run=False,
         )
-        assert f"{dest_dir}/settings.toml ... FAIL" in capsys.readouterr().out
+        output = capsys.readouterr().out
+        assert output.startswith("FAIL: ")
+        assert f"  Destination: {dest_dir}/settings.toml" in output
     finally:
         dest_dir.chmod(0o700)
 

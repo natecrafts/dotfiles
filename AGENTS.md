@@ -19,6 +19,7 @@
 
 - Use only characters you can type directly on a standard US keyboard. For example, avoid em dashes and single-character ellipses.
 - Use bullet points for related rules, conditions or examples that readers may want to scan. Use numbered lists when order matters and short paragraphs to explain why.
+- Use short, direct sentences in user-facing messages. Explain one idea at a time rather than stacking nouns or packing several facts into one phrase.
 - Explain concepts in plain language first, using concrete examples where helpful. Introduce relevant technical terminology afterward to help the reader learn it. Avoid jargon that adds no precision. If a term could refer to more than one thing, name what you mean explicitly.
 
 ## Python scripts
@@ -47,7 +48,7 @@
 ### Command-line interfaces
 
 - Use `argparse` for command-line interfaces.
-- In user-facing errors, name the specific path, option, or value that failed and explain why. Use the same terms as CLI help and configuration.
+- Lead with what went wrong. Label supporting details such as paths, options, and values separately. Use the same terms as CLI help and configuration.
 - Have `main()` always return an integer exit code. The `if __name__ == "__main__":` block should contain only `raise SystemExit(main())`.
 - For `argparse` CLIs, give `main()` an `argv: Sequence[str] | None = None` parameter and parse it with `args = parser.parse_args(argv)`.
 

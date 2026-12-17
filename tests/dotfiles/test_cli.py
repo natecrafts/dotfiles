@@ -86,8 +86,8 @@ def test_install_rejects_dest_dir_equal_to_src_dir(
     assert main(args) == 1
     captured = capsys.readouterr()
     assert captured.err == ""
-    assert captured.out.splitlines()[1] == (
-        f"  Destination directory {overlapping_src_dir} must be outside "
+    assert captured.out.splitlines()[0] == (
+        f"FAIL: Destination directory {overlapping_src_dir} must be outside "
         f"source directory {overlapping_src_dir}."
     )
 
@@ -111,8 +111,8 @@ def test_install_rejects_dest_dir_inside_src_dir(
     assert main(args) == 1
     captured = capsys.readouterr()
     assert captured.err == ""
-    assert captured.out.splitlines()[1] == (
-        f"  Destination directory {dest_dir} must be outside "
+    assert captured.out.splitlines()[0] == (
+        f"FAIL: Destination directory {dest_dir} must be outside "
         f"source directory {overlapping_src_dir}."
     )
 
@@ -354,10 +354,10 @@ def test_dry_run_reports_conflicts_without_changing_the_tree(
 
     assert main([str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]) == 1
     output = capsys.readouterr().out
-    assert "Cannot create symlink: destination is a directory." in output
-    assert "Cannot create directory: destination is a file." in output
-    assert "Cannot ensure directory: destination is a symlink." in output
-    assert "Destination already exists as a different symlink." in output
+    assert "Cannot create a symlink. The destination is a directory." in output
+    assert "Cannot create a directory. The destination is a file." in output
+    assert "The destination must be a directory. It is a symlink." in output
+    assert "The destination is already a symlink with a different target." in output
     assert "Destination already exists." in output
     assert read_filesystem(tmp_path) == initial_state
 
@@ -368,7 +368,7 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     initial_state: FileSystemState = {
         "source": Directory(),
         "source/settings": Directory(),
-        "source/settings/broken-link": Symlink("missing.toml"),
+        "source/settings/broken-link": Symlink("../missing.toml"),
         "source/settings/nested": Directory(),
         "source/settings/nested/editor.toml": File(),
         "source/circular-link": Symlink("circular-link"),
@@ -384,14 +384,23 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     output = capsys.readouterr().out
     blocked = src_dir / "settings/nested"
     blocked_dest = dest_dir / "settings/nested"
-    assert f"{src_dir}/settings -> {dest_dir}/settings ... FAIL" in output
+    assert (
+        "FAIL: Cannot create a directory. The destination is a file.\n"
+        f"  Source: {src_dir}/settings\n"
+        f"  Destination: {dest_dir}/settings\n"
+    ) in output
+    assert f"  Destination: {blocked_dest}\n" not in output
     assert f"{blocked} -> {blocked_dest} ..." not in output
     assert f"{blocked}/editor.toml -> {blocked_dest}/editor.toml ... NOT_RUN" in output
-    assert str(src_dir / "settings/broken-link") in output
-    assert "missing" in output.lower()
+    assert (
+        "FAIL: The source is a symlink. Its target does not exist.\n"
+        f"  Source: {src_dir}/settings/broken-link\n"
+        "  Target: ../missing.toml\n"
+        f"  Resolved target: {src_dir.resolve()}/missing.toml\n"
+        f"  Destination: {dest_dir}/settings/broken-link\n"
+    ) in output
     assert str(src_dir / "circular-link") in output
-    assert "circular reference" in output.lower()
-    assert "Cannot create directory: destination is a file." in output
+    assert "The chain is too long or circular." in output
     assert read_filesystem(tmp_path) == initial_state
 
 

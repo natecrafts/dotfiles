@@ -24,9 +24,27 @@ def find_source_error(path: Path) -> str | None:
         mode = path.stat().st_mode
     except OSError as error:
         if error.errno in (errno.ENOENT, errno.ENOTDIR):
-            return "Source path or symlink target is missing."
+            try:
+                target = os.readlink(path)
+            except FileNotFoundError:
+                return "Source path is missing."
+            except OSError as link_error:
+                return f"Cannot access source: {link_error}"
+
+            if error.errno == errno.ENOTDIR:
+                reason = "The target path uses a file as a directory."
+            else:
+                reason = "Its target does not exist."
+            resolved = os.path.realpath(path.parent / target)
+            return (
+                f"The source is a symlink. {reason}\n"
+                f"  Target: {target}\n"
+                f"  Resolved target: {resolved}"
+            )
         if error.errno == errno.ELOOP:
-            return "Source symlink has a circular reference or too many links."
+            return (
+                "Cannot follow the source symlink. The chain is too long or circular."
+            )
         return f"Cannot access source: {error}"
     if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
         return "Unsupported source type: expected a regular file or directory."
@@ -120,17 +138,17 @@ def find_destination_error(entry: DesiredEntry) -> str | None:
 
     if entry.kind == "directory":
         if stat.S_ISLNK(mode):
-            return "Cannot ensure directory: destination is a symlink."
+            return "The destination must be a directory. It is a symlink."
         if not stat.S_ISDIR(mode):
-            return "Cannot create directory: destination is a file."
+            return "Cannot create a directory. The destination is a file."
     elif stat.S_ISLNK(mode):
         try:
             if not is_correct_symlink(entry.dest_path, entry.src_path):
-                return "Destination already exists as a different symlink."
+                return "The destination is already a symlink with a different target."
         except OSError as error:
             return f"Cannot inspect destination: {error}"
     elif stat.S_ISDIR(mode):
-        return "Cannot create symlink: destination is a directory."
+        return "Cannot create a symlink. The destination is a directory."
     else:
         return "Destination already exists."
     return None
@@ -229,9 +247,15 @@ def validate_destinations(
 def print_install_status(
     src_path: str, dest_path: str, status: str, reason: str | None = None
 ) -> None:
-    message = f"{src_path} -> {dest_path} ... {status}"
-    if reason is not None:
-        message += f"\n  {reason}"
+    if reason is None:
+        message = f"{src_path} -> {dest_path} ... {status}"
+    else:
+        summary, newline, details = reason.partition("\n")
+        message = (
+            f"{status}: {summary}\n"
+            f"  Source: {src_path}{newline}{details}\n"
+            f"  Destination: {dest_path}"
+        )
     print(message, flush=True)
 
 
@@ -260,7 +284,9 @@ def ensure_entry(
 ) -> Literal["WOULD_CREATE", "ALREADY_LINKED", "SUCCESS"]:
     if entry.kind == "directory":
         if entry.dest_path.is_symlink():
-            raise FileExistsError("Cannot ensure directory: destination is a symlink.")
+            raise FileExistsError(
+                "The destination must be a directory. It is a symlink."
+            )
         if not dry_run:
             entry.dest_path.mkdir(exist_ok=True)
         return "SUCCESS"
@@ -425,12 +451,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         )
         return 0 if success else 1
     except (OSError, RuntimeError, ValueError) as error:
-        print_install_status(
-            src_path=", ".join(args.src_dirs),
-            dest_path=args.dest_dir,
-            status="FAIL",
-            reason=str(error),
-        )
+        print(f"FAIL: {error}", flush=True)
         return 1
 
 
