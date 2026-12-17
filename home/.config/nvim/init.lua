@@ -1,0 +1,576 @@
+local keys = {
+    diagnostic = {
+        prev = "[d",
+        next = "]d",
+    },
+    find = {
+        command_history = "<Leader>fP",
+        commands = "<Leader>f;",
+        git_files = "<Leader>ff",
+        files = "<Leader>fF",
+        git_grep = "<Leader>fg",
+        grep = "<Leader>fG",
+        help_tags = "<Leader>fh",
+        resume = "<Leader>fo",
+    },
+    git = {
+        diffview = "<leader>hd",
+        preview = "<leader>hp",
+        reset = "<leader>hr",
+        stage = "<leader>hs",
+        -- nav
+        prev_hunk = "[c",
+        next_hunk = "]c",
+    },
+    lsp = {
+        code_actions = "<Leader>ga",
+        definition = "<Leader>gd",
+        declaration = "<Leader>gD",
+        implementation = "<Leader>gi",
+        hover = "<Leader>gk",
+        signature_help = "<C-k>",
+        rename = "<Leader>gr",
+        type_definition = "<Leader>gt",
+        usages = "<Leader>gu",
+        line_diagnostic = "<Leader>gl",
+        inlay_hint_toggle = "<Leader>gn",
+    },
+    quickfix = {
+        prev = "[q",
+        next = "]q",
+    },
+    view = {
+        filetree = "<Leader>ve",
+        quickfixlist = "<Leader>vq",
+        loclist = "<Leader>vl",
+    },
+    lsp = {
+        code_actions = "<Leader>ga",
+        definition = "<Leader>gd",
+        declaration = "<Leader>gD",
+        implementation = "<Leader>gi",
+        hover = "<Leader>gk",
+        signature_help = "<C-k>",
+        rename = "<Leader>gr",
+        type_definition = "<Leader>gt",
+        usages = "<Leader>gu",
+        line_diagnostic = "<Leader>gl",
+        inlay_hint_toggle = "<Leader>gn",
+    },
+    quickfix = {
+        prev = "[q",
+        next = "]q",
+    },
+}
+
+-- Leader keys
+vim.g.mapleader = vim.keycode("<Space>")
+vim.g.maplocalleader = vim.keycode("<Space>")
+-- Clipboard
+vim.opt.clipboard = { "unnamed", "unnamedplus" }
+-- Indentation
+vim.keymap.set("v", "<", "<gv")
+vim.keymap.set("v", ">", ">gv")
+
+if vim.g.vscode then
+    local vscode = require("vscode-neovim")
+    -- find
+    vim.keymap.set("n", keys.find.files, function()
+        vscode.call("workbench.action.quickOpen")
+    end)
+    vim.keymap.set("n", keys.find.git_grep, function()
+        vscode.call("workbench.action.findInFiles")
+    end)
+    vim.keymap.set("n", keys.find.commands, function()
+        vscode.call("workbench.action.showCommands")
+    end)
+    -- lsp
+    vim.keymap.set("n", keys.lsp.code_actions, function()
+        vscode.call("editor.action.codeAction")
+    end)
+    vim.keymap.set("n", keys.lsp.definition, function()
+        vscode.call("editor.action.revealDefinition")
+    end)
+    vim.keymap.set("n", keys.lsp.declaration, function()
+        vscode.call("editor.action.goToDeclaration")
+    end)
+    vim.keymap.set("n", keys.lsp.implementation, function()
+        vscode.call("editor.action.goToImplementation")
+    end)
+    vim.keymap.set("n", keys.lsp.hover, function()
+        vscode.call("editor.action.showHover")
+    end)
+    vim.keymap.set("n", keys.lsp.rename, function()
+        vscode.call("editor.action.rename")
+    end)
+    vim.keymap.set("n", keys.lsp.type_definition, function()
+        vscode.call("editor.action.goToTypeDefinition")
+    end)
+    vim.keymap.set("n", keys.lsp.usages, function()
+        vscode.call("editor.action.goToReferences")
+    end)
+    -- git
+    vim.keymap.set("n", keys.git.next_hunk, function()
+        vscode.call("workbench.action.editor.nextChange")
+    end)
+    vim.keymap.set("n", keys.git.prev_hunk, function()
+        vscode.call("workbench.action.editor.previousChange")
+    end)
+    -- view
+    vim.keymap.set("n", keys.view.filetree, function()
+        vscode.call("workbench.action.toggleSidebarVisibility")
+    end)
+    return
+end
+
+local os_uname = vim.loop.os_uname()
+local os_name = os_uname.sysname
+local os_release = os_uname.release
+local is_on_windows = (string.find(string.lower(os_name), "windows") ~= nil)
+local is_on_linux = (os_name == "Linux")
+local is_on_mac = (os_name == "Darwin")
+local is_on_wsl2 = (is_on_linux and string.find(os_release, "WSL2") ~= nil)
+_ = is_on_mac
+_ = is_on_wsl2
+
+-- Line numbers
+vim.opt.number = true
+vim.opt.relativenumber = true
+-- Indentation
+vim.opt.autoindent = true
+vim.opt.tabstop = 4
+vim.opt.shiftwidth = 4
+vim.opt.softtabstop = 4
+vim.opt.expandtab = true
+-- Characters
+vim.opt.list = true
+vim.opt.listchars = {
+    tab = "» ",
+    trail = "␣",
+    extends = "▶",
+    precedes = "◀",
+    -- eol = "⏎",
+}
+vim.opt.fillchars = {
+    -- Remove the tilde symbols at the end of buffers
+    eob = " ",
+    -- For folding
+    fold = " ",
+    foldopen = "",
+    foldsep = " ",
+    foldclose = "",
+}
+-- Error bells
+vim.opt.errorbells = false
+-- Split
+vim.opt.splitbelow = true
+vim.opt.splitright = true
+-- Scrolling
+vim.opt.scrolloff = 8
+-- Undo files
+vim.opt.swapfile = false
+vim.opt.backup = false
+vim.opt.undodir = vim.fs.joinpath(vim.fn.stdpath("data"), "undodir")
+vim.opt.undofile = true
+-- Wrap
+vim.opt.linebreak = true
+-- Highlight search
+vim.opt.hlsearch = false
+-- Cursor
+vim.opt.guicursor = ""
+-- Mouse -- useful for resizing splits
+vim.opt.mouse = "a"
+-- Load project-wise vim settings
+vim.opt.exrc = true
+-- Backspace issue
+vim.opt.backspace = { "indent", "eol", "start" }
+-- Termcolor
+vim.opt.termguicolors = true
+-- Buffers
+vim.opt.hidden = true
+-- Latex
+vim.g.tex_flavor = "latex"
+-- Syntax-highlight lua in vimscript
+vim.g.vimsyn_embed = "l"
+-- Increases signcolumn width for gitsigns and diagnostics
+vim.opt.signcolumn = "auto:2"
+-- Global status bar
+vim.opt.laststatus = 3
+-- Filtering quickfix
+vim.cmd.packadd("cfilter")
+
+vim.api.nvim_create_user_command("NL", function()
+    -- CRLF to LF
+    vim.cmd([[%s/\r\n/\r/e]])
+    -- Trailing whitespaces
+    vim.cmd([[%s/ *$//e]])
+end, {})
+-- Reload init.lua
+-- vim.keymap.set("n", "<F12>", ":luafile ~/.config/nvim/init.lua<CR>")
+-- Quickfix list
+vim.keymap.set("n", keys.quickfix.prev, "<cmd>cprevious<CR>")
+vim.keymap.set("n", keys.quickfix.next, "<cmd>cnext<CR>")
+-- Smart dd: if empty line, delete without overriding the "" register
+vim.keymap.set("n", "dd", function()
+    if vim.api.nvim_get_current_line():match("^%s*$") then
+        return '"_dd'
+    else
+        return "dd"
+    end
+end, { noremap = true, expr = true })
+-- Move block
+vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
+vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
+-- Keep cursor in the same position while doing line-appending
+vim.keymap.set("n", "J", "mzJ`z")
+-- Center the cursor vertically when using C-u/d
+vim.keymap.set("n", "<C-d>", "<C-d>zz")
+vim.keymap.set("n", "<C-u>", "<C-u>zz")
+-- Paste over a selection without losing the paste register
+vim.keymap.set("x", "<Leader>p", [["_dP]])
+-- Copy path to current file to clipboard
+vim.keymap.set("n", "\\cp", function()
+    vim.cmd('let @+=expand("%:p")')
+    vim.notify("Copied current file path to clipboard.")
+end)
+
+local pack_group = vim.api.nvim_create_augroup("pack_hooks", { clear = true })
+vim.api.nvim_create_autocmd("PackChanged", {
+    group = pack_group,
+    callback = function(ev)
+        local name = ev.data.spec.name
+        local kind = ev.data.kind
+        -- Handle plugins with specific set-up step here.
+    end,
+})
+
+vim.pack.add({
+    {
+        src = "https://github.com/lewis6991/fileline.nvim",
+        version = "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
+    },
+    {
+        src = "https://github.com/lewis6991/gitsigns.nvim",
+        version = "af9d944f1975414b5642cc189fb80af65f04d547",
+    },
+    {
+        src = "https://github.com/stevearc/quicker.nvim",
+        version = "v1.5.1",
+    },
+    {
+        src = "https://github.com/ibhagwan/fzf-lua",
+        version = "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
+    },
+    {
+        src = "https://github.com/navarasu/onedark.nvim",
+        version = "v1.4.0",
+    },
+})
+
+-- colorscheme
+require("onedark").setup()
+require("onedark").load()
+-- vim.cmd.colorscheme("catppuccin")
+
+-- plugin: gitsigns
+require("gitsigns").setup({
+    on_attach = function(bufnr)
+        local gs = require("gitsigns")
+        local git_keys = keys.git
+
+        local function map(mode, l, r, desc)
+            vim.keymap.set(mode, l, r, { buffer = bufnr, desc = desc })
+        end
+
+        local next_hunk = function()
+            if vim.wo.diff then
+                -- Fallback to neovim's diff navigation
+                vim.cmd.normal({ vim.v.count1 .. "]c", bang = true })
+            else
+                gs.nav_hunk("next")
+            end
+        end
+        local prev_hunk = function()
+            if vim.wo.diff then
+                -- Fallback to neovim's diff navigation
+                vim.cmd.normal({ vim.v.count1 .. "[c", bang = true })
+            else
+                gs.nav_hunk("prev")
+            end
+        end
+
+        map("n", git_keys.next_hunk, next_hunk, "next hunk")
+        map("n", git_keys.prev_hunk, prev_hunk, "prev hunk")
+        map("n", git_keys.preview, gs.preview_hunk, "preview hunk")
+        map("n", git_keys.reset, gs.reset_hunk, "reset hunk")
+        map("v", git_keys.reset, function()
+            gs.reset_hunk({ vim.fn.line("."), vim.fn.line("v") })
+        end, "reset selected lines")
+        map("n", git_keys.stage, gs.stage_hunk, "stage/unstage hunk")
+        map("v", git_keys.stage, function()
+            gs.stage_hunk({ vim.fn.line("."), vim.fn.line("v") })
+        end, "stage/unstage selected lines")
+    end,
+})
+
+-- plugin: quicker
+vim.keymap.set("n", keys.view.quickfixlist, function()
+    require("quicker").toggle()
+end, { desc = "Toggle quickfix" })
+vim.keymap.set("n", keys.view.loclist, function()
+    require("quicker").toggle({ loclist = true })
+end, { desc = "Toggle loclist" })
+
+require("quicker").setup({
+    keys = {
+        {
+            ">",
+            function()
+                require("quicker").expand({
+                    before = 2,
+                    after = 2,
+                    add_to_existing = true,
+                })
+            end,
+            desc = "Expand quickfix context",
+        },
+        {
+            "<",
+            function()
+                require("quicker").collapse()
+            end,
+            desc = "Collapse quickfix context",
+        },
+    },
+})
+
+-- plugin: fzf-lua
+local fzf_lua = require("fzf-lua")
+fzf_lua.setup({
+    "telescope",
+    fzf_colors = {
+        ["bg+"] = { "bg", "Visual" },
+        ["fg+"] = { "fg", "Normal" },
+    },
+})
+vim.keymap.set("n", keys.find.git_files, fzf_lua.git_files, {})
+vim.keymap.set("n", keys.find.files, fzf_lua.files, {})
+vim.keymap.set("n", keys.find.git_grep, function()
+    fzf_lua.live_grep({
+        cmd = "git grep --line-number --column --color=always",
+    })
+end, {})
+vim.keymap.set("n", keys.find.grep, fzf_lua.grep, {})
+vim.keymap.set("n", keys.find.resume, fzf_lua.resume, {})
+vim.keymap.set("n", keys.find.commands, fzf_lua.commands, {})
+vim.keymap.set("n", keys.find.help_tags, fzf_lua.help_tags, {})
+
+-- winbar
+-- match the theming of the statusline
+-- active buffer
+vim.api.nvim_set_hl(0, "WinBar", { link = "StatusLine" })
+-- inactive buffer
+vim.api.nvim_set_hl(0, "WinBarNC", { link = "StatusLineNC" })
+
+local function update_winbar(winid)
+    if not vim.api.nvim_win_is_valid(winid) then
+        return
+    end
+    -- Skip floating windows so popups do not get a winbar
+    if vim.api.nvim_win_get_config(winid).relative ~= "" then
+        return
+    end
+
+    local buf = vim.api.nvim_win_get_buf(winid)
+    local name = vim.api.nvim_buf_get_name(buf)
+    local label
+    if name == "" then
+        label = "[No Name]"
+    else
+        local cwd = vim.api.nvim_win_call(winid, vim.fn.getcwd)
+        label = vim.fs.relpath(cwd, name) or name
+    end
+
+    -- Escape % characters as they are special in the winbar.
+    -- Lua gsub also escapes % as %%.
+    label = label:gsub("%%", "%%%%")
+    -- See :help 'winbar' and :help 'statusline'.
+    vim.wo[winid].winbar = " %<" .. label .. " %h%w%m%r"
+end
+
+local winbar_group = vim.api.nvim_create_augroup("custom_winbar", { clear = true })
+vim.api.nvim_create_autocmd("BufWinEnter", {
+    group = winbar_group,
+    callback = function()
+        update_winbar(vim.api.nvim_get_current_win())
+    end,
+})
+vim.api.nvim_create_autocmd({ "BufFilePost", "DirChanged" }, {
+    group = winbar_group,
+    callback = function()
+        for _, winid in ipairs(vim.api.nvim_list_wins()) do
+            update_winbar(winid)
+        end
+    end,
+})
+
+-- statusline
+-- Disable showing mode in the message area
+vim.opt.showmode = false
+-- Maps the first character of Neovim's mode code (see :help mode())
+-- to { label, highlight group } displayed on the left side of the statusline.
+local mode_info = {
+    n = { "NORMAL", "StatusLineModeNormal" },
+    i = { "INSERT", "StatusLineModeInsert" },
+    v = { "VISUAL", "StatusLineModeVisual" },
+    V = { "V-LINE", "StatusLineModeVisual" },
+    ["\22"] = { "V-BLOCK", "StatusLineModeVisual" }, -- <C-v>
+    s = { "SELECT", "StatusLineModeVisual" },
+    S = { "S-LINE", "StatusLineModeVisual" },
+    ["\19"] = { "S-BLOCK", "StatusLineModeVisual" }, -- <C-s>
+    R = { "REPLACE", "StatusLineModeReplace" },
+    c = { "COMMAND", "StatusLineModeCommand" },
+    t = { "TERMINAL", "StatusLineModeTerminal" },
+}
+
+local statusline_bg = vim.api.nvim_get_hl(0, { name = "StatusLine", link = false }).bg
+local function set_statusline_hl(name, fg_group, bold)
+    local fg = vim.api.nvim_get_hl(0, { name = fg_group, link = false }).fg
+    vim.api.nvim_set_hl(0, name, { fg = fg, bg = statusline_bg, bold = bold })
+end
+set_statusline_hl("StatusLineModeNormal", "Directory", true)
+set_statusline_hl("StatusLineModeInsert", "String", true)
+set_statusline_hl("StatusLineModeVisual", "Keyword", true)
+set_statusline_hl("StatusLineModeReplace", "DiagnosticError", true)
+set_statusline_hl("StatusLineModeCommand", "DiagnosticWarn", true)
+set_statusline_hl("StatusLineModeTerminal", "Special", true)
+set_statusline_hl("StatusLineGitAdd", "GitSignsAdd")
+set_statusline_hl("StatusLineGitChange", "GitSignsChange")
+set_statusline_hl("StatusLineGitDelete", "GitSignsDelete")
+
+local function update_statusline(mode)
+    local left = {}
+
+    -- Vi mode
+    mode = mode or vim.api.nvim_get_mode().mode
+    local info = mode_info[mode:sub(1, 1)]
+    if info then
+        table.insert(left, "%#" .. info[2] .. "#" .. info[1] .. "%*")
+    else
+        table.insert(left, mode:upper())
+    end
+
+    -- Branch
+    local branch = vim.b.gitsigns_head
+    if branch and branch ~= "" then
+        branch = branch:gsub("%%", "%%%%")
+        table.insert(left, branch)
+    end
+
+    -- Diff status
+    local dict = vim.b.gitsigns_status_dict
+    if dict then
+        local diff_parts = {}
+        if dict.added and dict.added > 0 then
+            table.insert(diff_parts, "%#StatusLineGitAdd#+" .. dict.added .. "%*")
+        end
+        if dict.changed and dict.changed > 0 then
+            table.insert(diff_parts, "%#StatusLineGitChange#~" .. dict.changed .. "%*")
+        end
+        if dict.removed and dict.removed > 0 then
+            table.insert(diff_parts, "%#StatusLineGitDelete#-" .. dict.removed .. "%*")
+        end
+        if #diff_parts > 0 then
+            table.insert(left, table.concat(diff_parts, " "))
+        end
+    end
+
+    local right = {}
+
+    -- Location
+    table.insert(right, "%l:%c")
+
+    -- Encoding: only show if differ from utf-8
+    local enc = vim.bo.fileencoding
+    if enc ~= "" and enc ~= "utf-8" then
+        enc = enc:gsub("%%", "%%%%")
+        table.insert(right, enc)
+    end
+
+    -- Line endings: only show if differ from unix/LF
+    local ff = vim.bo.fileformat
+    if ff ~= "" and ff ~= "unix" then
+        local ff_label = ff
+        if ff == "dos" then
+            ff_label = "CRLF"
+        elseif ff == "mac" then
+            ff_label = "CR"
+        end
+        table.insert(right, ff_label)
+    end
+
+    -- File type
+    local ft = vim.bo.filetype
+    if ft ~= "" then
+        ft = ft:gsub("%%", "%%%%")
+        table.insert(right, ft)
+    end
+
+    -- Indentation
+    local indent_width = vim.bo.shiftwidth
+    if indent_width == 0 then
+        indent_width = vim.bo.tabstop
+    end
+    local indent_kind = "tab"
+    if vim.bo.expandtab then
+        indent_kind = "sp"
+    end
+    table.insert(right, indent_kind .. ":" .. indent_width)
+
+    vim.o.statusline = " "
+        .. table.concat(left, " | ")
+        .. "%="
+        .. table.concat(right, " | ")
+        .. " "
+end
+
+update_statusline()
+
+local statusline_group =
+    vim.api.nvim_create_augroup("custom_statusline", { clear = true })
+
+vim.api.nvim_create_autocmd("ModeChanged", {
+    group = statusline_group,
+    callback = function()
+        update_statusline(vim.v.event.new_mode)
+    end,
+})
+vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost", "FileType" }, {
+    group = statusline_group,
+    callback = function()
+        update_statusline()
+    end,
+})
+vim.api.nvim_create_autocmd("OptionSet", {
+    group = statusline_group,
+    pattern = {
+        "fileencoding",
+        "fileformat",
+        "expandtab",
+        "shiftwidth",
+        "tabstop",
+    },
+    callback = function()
+        update_statusline()
+    end,
+})
+vim.api.nvim_create_autocmd("User", {
+    group = statusline_group,
+    pattern = "GitSignsUpdate",
+    callback = function(args)
+        if args.data and args.data.buffer ~= vim.api.nvim_get_current_buf() then
+            return
+        end
+        update_statusline()
+    end,
+})

@@ -1,0 +1,29 @@
+{
+  "plugins": {
+    "fileline.nvim": {
+      "rev": "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
+      "src": "https://github.com/lewis6991/fileline.nvim",
+      "version": "'c116aa8dd7aa7e1db6938f872285e598dc9ee00b'"
+    },
+    "fzf-lua": {
+      "rev": "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
+      "src": "https://github.com/ibhagwan/fzf-lua",
+      "version": "'eabc3960f3b6748f4d799ab7d5774538b5150f4c'"
+    },
+    "gitsigns.nvim": {
+      "rev": "af9d944f1975414b5642cc189fb80af65f04d547",
+      "src": "https://github.com/lewis6991/gitsigns.nvim",
+      "version": "'af9d944f1975414b5642cc189fb80af65f04d547'"
+    },
+    "onedark.nvim": {
+      "rev": "8bdecba8ab17ce2736e878631e9b2e2b433998ac",
+      "src": "https://github.com/navarasu/onedark.nvim",
+      "version": "'v1.4.0'"
+    },
+    "quicker.nvim": {
+      "rev": "4a6883cb13fe097a20a046eb55f6dffd239276e3",
+      "src": "https://github.com/stevearc/quicker.nvim",
+      "version": "'v1.5.1'"
+    }
+  }
+}
