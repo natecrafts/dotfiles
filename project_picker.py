@@ -1,8 +1,9 @@
-#!/usr/bin/env python3
 """Pick a Git project with fzf and print its path and label as JSON."""
 
 # Create the symlink from the repository root:
 # ln -s ../../../project_picker.py home/.local/bin/project_picker.py
+
+from __future__ import annotations
 
 import argparse
 import json
@@ -13,6 +14,9 @@ import subprocess
 import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
+
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
 
 MAX_REPO_DEPTH = 4
 

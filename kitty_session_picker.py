@@ -5,12 +5,16 @@
 
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING
 
-from kittens.tui.handler import result_handler
-from kitty.constants import kitty_exe
-from kitty.fast_data_types import get_options
-from kitty.session import most_recent_session, switch_to_session
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
+else:
+    from kittens.tui.handler import result_handler
+    from kitty.constants import kitty_exe
+    from kitty.fast_data_types import get_options
+    from kitty.session import most_recent_session, switch_to_session
 
 if TYPE_CHECKING:
     from kitty.boss import Boss

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """List Git projects as a JSON array of paths and labels."""
 
 # Create the symlink from the repository root:
@@ -10,6 +9,9 @@ import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
+
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
 
 MAX_REPO_DEPTH = 4
 

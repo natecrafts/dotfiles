@@ -7,8 +7,12 @@ from __future__ import annotations
 
 import json
 import subprocess
+import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
 
 if TYPE_CHECKING:
     from kitty.boss import Boss
@@ -17,9 +21,10 @@ if TYPE_CHECKING:
 def main(args: list[str]) -> dict[str, str] | None:
     picker_path = args[1] if len(args) > 1 else "~/.local/bin/project_picker.py"
     picker = Path(picker_path).expanduser()
+    python = Path.home() / ".local/bin/python3"
     try:
         result = subprocess.run(
-            [str(picker), *args[2:]], capture_output=True, encoding="utf-8"
+            [python, picker, *args[2:]], capture_output=True, encoding="utf-8"
         )
         if result.returncode != 0:
             message = result.stderr.strip()

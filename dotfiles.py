@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Install directories of dotfiles with relative symlinks."""
 
 # See docs/design/dotfiles.md for the desired filesystem state and validation rules.
@@ -7,12 +6,17 @@ import argparse
 import errno
 import os
 import stat
-import tomllib
+import sys
 from collections.abc import Sequence, Set
 from dataclasses import dataclass
 from itertools import groupby
 from pathlib import Path
 from typing import Literal
+
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
+else:
+    import tomllib
 
 
 def find_source_error(path: Path) -> str | None:

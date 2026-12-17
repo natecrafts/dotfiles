@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Pick a Git project and switch an attached tmux client to its session."""
 
 # Create the symlink from the repository root:
@@ -11,9 +10,14 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
+if sys.version_info < (3, 11):  # noqa: UP036
+    sys.exit("Python 3.11 or newer is required.")
+
 
 def pick_project(picker: Path) -> tuple[Path, str] | None:
-    result = subprocess.run([str(picker)], stdout=subprocess.PIPE, encoding="utf-8")
+    result = subprocess.run(
+        [sys.executable, str(picker)], stdout=subprocess.PIPE, encoding="utf-8"
+    )
     if result.returncode != 0:
         raise ValueError(f"{picker} exited with status {result.returncode}")
     if not result.stdout.strip():

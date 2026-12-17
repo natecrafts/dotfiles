@@ -14,22 +14,30 @@ treat them as the same name. The installer doesn't check for this.
 
 ## Quick start
 
-Run these commands from the repository root. Substitute your own source
-directories for `home` and `linux`.
+On a new machine, run `sh bootstrap.sh` first from the repository root.
+It sets up the Python interpreter used by the other scripts and installs `home`.
+
+- Linux requires Python 3.11 or newer at `/usr/bin/python3`.
+- macOS requires Homebrew in its standard location. `bootstrap.sh` runs
+  `brew install python3` if Homebrew's `python3` is missing.
+
+`bootstrap.sh` creates `~/.local/bin/python3` as a symlink to the selected
+interpreter before running `dotfiles.py home`. It leaves an existing matching
+link alone and stops on conflicts. The link remains if `dotfiles.py` fails.
+
+To preview changes before bootstrapping, run `python3 dotfiles.py home --dry-run`
+with Python 3.11 or newer. This only previews the dotfiles installation.
+
+For other installation options, run the installer directly after bootstrapping.
+Substitute your own source directories for `home` and `linux`.
 
 ```sh
-# Preview the installation without changing anything.
-./dotfiles.py home --dry-run
-
-# Install into your home directory.
-./dotfiles.py home
-
 # Combine shared settings with Linux-specific settings.
-./dotfiles.py home linux
+"$HOME/.local/bin/python3" dotfiles.py home linux
 
 # Try the installation in a separate, existing directory.
 mkdir destination
-./dotfiles.py home linux --dest-dir destination
+"$HOME/.local/bin/python3" dotfiles.py home linux --dest-dir destination
 ```
 
 Both previews and installs report each source file and symlink. Real directories
@@ -45,10 +53,10 @@ linux/.config/terminal.toml
 destination/.config/personal.toml
 ```
 
-- **Install one source.** `./dotfiles.py home --dest-dir destination`
+- **Install one source.** `~/.local/bin/python3 dotfiles.py home --dest-dir destination`
   adds a link for `editor.toml` alongside `personal.toml`.
 - **Combine two sources.** Run the command again with `linux` included:
-  `./dotfiles.py home linux --dest-dir destination`. The installer
+  `~/.local/bin/python3 dotfiles.py home linux --dest-dir destination`. The installer
   keeps the editor link and adds the terminal link in the same directory:
 
 ```text
