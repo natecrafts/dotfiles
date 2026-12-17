@@ -28,6 +28,7 @@
 ### Code style
 
 - Prefer code that is easy to follow over code that is merely concise. Minimize how much a reader must keep in mind at once. Use named intermediate values or explicit loops to separate distinct steps, and flatten deeply nested control flow. Keep concise idioms when they express one clear idea.
+- Keep Python scripts at the repository root. When run from the root, Ruff and mypy both look there for local modules by default. Moving scripts into a directory like `scripts/` can require separate configuration for each tool.
 - Keep Python scripts standalone. Do not import one script from another. If scripts need to compose, use their command-line interfaces.
 - Avoid dynamic imports. Use ordinary `import` statements, including when tests import the script under test.
 - Prefer the standard library for small scripts.
