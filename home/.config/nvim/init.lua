@@ -405,6 +405,20 @@ vim.keymap.set("n", keys.find.help_tags, function()
     get_fzf_lua().help_tags()
 end, {})
 
+-- Plugin: blink.cmp - completion
+vim.pack.add({
+    {
+        src = "https://github.com/saghen/blink.cmp",
+        version = "v1.10.2",
+    },
+})
+require("blink.cmp").setup({
+    keymap = {
+        preset = "super-tab",
+        ["<C-y>"] = { "select_and_accept", "fallback" },
+    },
+})
+
 -- Custom winbar
 -- match the theming of the statusline
 -- active buffer
