@@ -244,32 +244,16 @@ vim.api.nvim_create_autocmd("PackChanged", {
     end,
 })
 
+-- Plugin: catppuccin
+-- neovim also has 'catppuccin' as a built-in colorscheme.
+-- vim.cmd.colorscheme("catppuccin")
 vim.pack.add({
-    {
-        src = "https://github.com/lewis6991/fileline.nvim",
-        version = "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
-    },
-    {
-        src = "https://github.com/lewis6991/gitsigns.nvim",
-        version = "af9d944f1975414b5642cc189fb80af65f04d547",
-    },
-    {
-        src = "https://github.com/stevearc/quicker.nvim",
-        version = "v1.5.1",
-    },
-    {
-        src = "https://github.com/ibhagwan/fzf-lua",
-        version = "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
-    },
     {
         src = "https://github.com/catppuccin/nvim",
         name = "catppuccin",
         version = "v2.0.0",
     },
 })
-
--- colorscheme
--- vim.cmd.colorscheme("catppuccin")
 require("catppuccin").setup({
     flavour = "auto", -- latte, frappe, macchiato, mocha
     background = {
@@ -279,7 +263,21 @@ require("catppuccin").setup({
 })
 vim.cmd.colorscheme("catppuccin-nvim")
 
--- plugin: gitsigns
+-- Plugin: fileline - allows opening file at location (line number and column)
+vim.pack.add({
+    {
+        src = "https://github.com/lewis6991/fileline.nvim",
+        version = "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
+    },
+})
+
+-- Plugin: gitsigns - git indicators
+vim.pack.add({
+    {
+        src = "https://github.com/lewis6991/gitsigns.nvim",
+        version = "af9d944f1975414b5642cc189fb80af65f04d547",
+    },
+})
 require("gitsigns").setup({
     on_attach = function(bufnr)
         local gs = require("gitsigns")
@@ -320,7 +318,14 @@ require("gitsigns").setup({
     end,
 })
 
--- plugin: quicker
+-- Plugin: quicker - better quick-fix list
+vim.pack.add({
+    {
+        src = "https://github.com/stevearc/quicker.nvim",
+        version = "v1.5.1",
+    },
+})
+
 vim.keymap.set("n", keys.view.quickfixlist, function()
     require("quicker").toggle()
 end, { desc = "Toggle quickfix" })
@@ -351,7 +356,14 @@ require("quicker").setup({
     },
 })
 
--- plugin: fzf-lua
+-- Plugin: fzf-lua - picker/fuzzy finder
+vim.pack.add({
+    {
+        src = "https://github.com/ibhagwan/fzf-lua",
+        version = "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
+    },
+})
+
 -- Set up and return an instance of fzf-lua. This is mostly for lazy-loading to
 -- avoid paying fzf-lua's rather high startup cost until necessary.
 -- While creating keymaps, call this inside a wrapper function
@@ -393,7 +405,7 @@ vim.keymap.set("n", keys.find.help_tags, function()
     get_fzf_lua().help_tags()
 end, {})
 
--- winbar
+-- Custom winbar
 -- match the theming of the statusline
 -- active buffer
 vim.api.nvim_set_hl(0, "WinBar", { link = "StatusLine" })
@@ -442,7 +454,7 @@ vim.api.nvim_create_autocmd({ "BufFilePost", "DirChanged" }, {
     end,
 })
 
--- statusline
+-- Custom statusline
 -- Disable showing mode in the message area
 vim.opt.showmode = false
 -- Maps the first character of Neovim's mode code (see :help mode())
