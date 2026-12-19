@@ -2,14 +2,22 @@
 
 Personal dotfiles.
 
-Currently targeting macOS and Linux (Debian 13).
+Currently targeting:
+
+- macOS ARM64
+- Linux Debian 13 x86-64
+
+## Prerequisites
+
+### Linux
+
+- Python 3.11 or newer must be available at `/usr/bin/python3`.
+
+### macOS
+
+- Homebrew is installed.
 
 ## Installation
-
-- **Linux:** Python 3.11 or newer must be available at `/usr/bin/python3`.
-- **macOS:** Install Homebrew in its default location. Apple's command line
-  tools may provide Python 3.9, which is too old for the Python scripts in this
-  repo.
 
 On a new machine, start with:
 
@@ -17,12 +25,11 @@ On a new machine, start with:
 sh bootstrap.sh
 ```
 
-On macOS, `bootstrap.sh` runs `brew install python3` if Homebrew's Python
-is missing. On both platforms, it creates `~/.local/bin/python3` as a symlink
-and runs `dotfiles.py` to link the contents of `home/` into your home directory.
-It won't overwrite conflicting files.
+The script creates a Python executable symlink at `~/.local/bin/python3`, which is used to run most scripts in this repo. It also runs `dotfiles.py` to install dotfiles.
 
-For more details on `dotfiles.py`, see [here](docs/design/dotfiles.md).
+- On macOS, `bootstrap.sh` runs `brew install python3` if Homebrew's Python is missing and use this Python version to create the symlink. This is because the default Python version on macOS is usually too old (Python3.9 when this was written, which reached EOL in October 2025).
+
+For more details on `dotfiles.py`, see [the design doc](docs/design/dotfiles.md).
 
 ## Development
 

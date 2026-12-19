@@ -15,11 +15,7 @@ CDPATH='' cd "$(dirname "$0")"
 platform=$(uname -s)
 case "$platform" in
     Darwin)
-        case "$(uname -m)" in
-            arm64) prefix=/opt/homebrew ;;
-            x86_64) prefix=/usr/local ;;
-            *) fail "unsupported Mac architecture: $(uname -m)" ;;
-        esac
+        prefix=/opt/homebrew
         brew=$prefix/bin/brew
         [ -x "$brew" ] || fail "brew is not available"
         python=$prefix/bin/python3
@@ -45,6 +41,7 @@ done
 
 link=$HOME/.local/bin/python3
 if [ -L "$link" ]; then
+    # The symlink already exists.
     [ "$(readlink "$link")" = "$python" ] || fail "$link does not point to $python"
 elif [ -e "$link" ]; then
     fail "refusing to overwrite $link"

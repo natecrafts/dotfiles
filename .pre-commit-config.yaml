@@ -25,3 +25,8 @@ repos:
     rev: v0.12.0.1
     hooks:
       - id: shellcheck
+
+  - repo: https://github.com/DavidAnson/markdownlint-cli2
+    rev: v0.25.0
+    hooks:
+    - id: markdownlint-cli2
