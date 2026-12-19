@@ -403,6 +403,10 @@ require("blink.cmp").setup({
 })
 
 -- Configure LSP
+vim.lsp.config("*", {
+    capabilities = require("blink.cmp").get_lsp_capabilities(),
+})
+
 vim.lsp.config("lua_ls", {
     cmd = { "lua-language-server" },
     filetypes = { "lua" },
@@ -414,7 +418,6 @@ vim.lsp.config("lua_ls", {
         "stylua.toml",
         ".git",
     },
-    capabilities = require("blink.cmp").get_lsp_capabilities(),
     settings = {
         Lua = {
             runtime = { version = "LuaJIT" },
@@ -431,11 +434,36 @@ vim.lsp.config("lua_ls", {
         },
     },
 })
-vim.lsp.enable("lua_ls")
+
+vim.lsp.config("clangd", {
+    cmd = { "clangd" },
+    filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
+    root_markers = {
+        ".clangd",
+        ".clang-tidy",
+        ".clang-format",
+        "compile_commands.json",
+        "compile_flags.txt",
+        "configure.ac",
+        ".git",
+    },
+})
+
+vim.lsp.enable({ "lua_ls", "clangd" })
+
+local lsp_formatting_servers = {
+    -- Add server names here to allow LSP formatting, e.g.:
+    -- rust_analyzer = true,
+}
 
 vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("my_lsp_attach", { clear = true }),
     callback = function(event)
+        local client = vim.lsp.get_client_by_id(event.data.client_id)
+        if client and not lsp_formatting_servers[client.name] then
+            client.server_capabilities.documentFormattingProvider = false
+            client.server_capabilities.documentRangeFormattingProvider = false
+        end
         local nmap = function(key, func, desc)
             vim.keymap.set("n", key, func, { buffer = event.buf, desc = desc })
         end
