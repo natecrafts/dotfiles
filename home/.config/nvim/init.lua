@@ -345,25 +345,46 @@ require("quicker").setup({
 })
 
 -- plugin: fzf-lua
-local fzf_lua = require("fzf-lua")
-fzf_lua.setup({
-    "telescope",
-    fzf_colors = {
-        ["bg+"] = { "bg", "Visual" },
-        ["fg+"] = { "fg", "Normal" },
-    },
-})
-vim.keymap.set("n", keys.find.git_files, fzf_lua.git_files, {})
-vim.keymap.set("n", keys.find.files, fzf_lua.files, {})
+-- Set up and return an instance of fzf-lua. This is mostly for lazy-loading to
+-- avoid paying fzf-lua's rather high startup cost until necessary.
+-- While creating keymaps, call this inside a wrapper function
+-- (e.g. `function() get_fzf_lua().files() end`)
+-- rather than passing `get_fzf_lua().files` directly.
+local function get_fzf_lua()
+    local fzf_lua = require("fzf-lua")
+    fzf_lua.setup({
+        "telescope",
+        fzf_colors = {
+            ["bg+"] = { "bg", "Visual" },
+            ["fg+"] = { "fg", "Normal" },
+        },
+    })
+    return fzf_lua
+end
+
+vim.keymap.set("n", keys.find.git_files, function()
+    get_fzf_lua().git_files()
+end, {})
+vim.keymap.set("n", keys.find.files, function()
+    get_fzf_lua().files()
+end, {})
 vim.keymap.set("n", keys.find.git_grep, function()
-    fzf_lua.live_grep({
+    get_fzf_lua().live_grep({
         cmd = "git grep --line-number --column --color=always",
     })
 end, {})
-vim.keymap.set("n", keys.find.grep, fzf_lua.grep, {})
-vim.keymap.set("n", keys.find.resume, fzf_lua.resume, {})
-vim.keymap.set("n", keys.find.commands, fzf_lua.commands, {})
-vim.keymap.set("n", keys.find.help_tags, fzf_lua.help_tags, {})
+vim.keymap.set("n", keys.find.grep, function()
+    get_fzf_lua().grep()
+end, {})
+vim.keymap.set("n", keys.find.resume, function()
+    get_fzf_lua().resume()
+end, {})
+vim.keymap.set("n", keys.find.commands, function()
+    get_fzf_lua().commands()
+end, {})
+vim.keymap.set("n", keys.find.help_tags, function()
+    get_fzf_lua().help_tags()
+end, {})
 
 -- winbar
 -- match the theming of the statusline
