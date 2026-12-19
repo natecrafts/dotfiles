@@ -37,7 +37,8 @@ def get_repositories(root_path: Path) -> list[str]:
 def run_fzf(rows: bytes) -> subprocess.CompletedProcess[bytes]:
     fzf = shutil.which("fzf")
     if fzf is None:
-        raise RuntimeError("fzf not found in PATH")
+        path = os.environ.get("PATH", "<unset>")
+        raise RuntimeError(f"fzf not found in PATH: PATH={path!r}")
 
     return subprocess.run(
         [
