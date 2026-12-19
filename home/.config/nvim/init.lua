@@ -262,15 +262,22 @@ vim.pack.add({
         version = "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
     },
     {
-        src = "https://github.com/navarasu/onedark.nvim",
-        version = "v1.4.0",
+        src = "https://github.com/catppuccin/nvim",
+        name = "catppuccin",
+        version = "v2.0.0",
     },
 })
 
 -- colorscheme
-require("onedark").setup()
-require("onedark").load()
 -- vim.cmd.colorscheme("catppuccin")
+require("catppuccin").setup({
+    flavour = "auto", -- latte, frappe, macchiato, mocha
+    background = {
+        light = "latte",
+        dark = "frappe",
+    },
+})
+vim.cmd.colorscheme("catppuccin-nvim")
 
 -- plugin: gitsigns
 require("gitsigns").setup({
