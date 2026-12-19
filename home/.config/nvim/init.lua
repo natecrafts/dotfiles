@@ -22,23 +22,6 @@ local keys = {
         prev_hunk = "[c",
         next_hunk = "]c",
     },
-    lsp = {
-        code_actions = "<Leader>ga",
-        definition = "<Leader>gd",
-        declaration = "<Leader>gD",
-        implementation = "<Leader>gi",
-        hover = "<Leader>gk",
-        signature_help = "<C-k>",
-        rename = "<Leader>gr",
-        type_definition = "<Leader>gt",
-        usages = "<Leader>gu",
-        line_diagnostic = "<Leader>gl",
-        inlay_hint_toggle = "<Leader>gn",
-    },
-    quickfix = {
-        prev = "[q",
-        next = "]q",
-    },
     view = {
         filetree = "<Leader>ve",
         quickfixlist = "<Leader>vq",
@@ -419,7 +402,66 @@ require("blink.cmp").setup({
     },
 })
 
--- Custom winbar
+-- Configure LSP
+vim.lsp.config("lua_ls", {
+    cmd = { "lua-language-server" },
+    filetypes = { "lua" },
+    root_markers = {
+        ".luarc.json",
+        ".luarc.jsonc",
+        ".luacheckrc",
+        ".stylua.toml",
+        "stylua.toml",
+        ".git",
+    },
+    capabilities = require("blink.cmp").get_lsp_capabilities(),
+    settings = {
+        Lua = {
+            runtime = { version = "LuaJIT" },
+            completion = { callSnippet = "Replace" },
+            telemetry = { enable = false },
+            diagnostics = {
+                globals = { "vim" },
+                disable = { "missing-fields" },
+            },
+            workspace = {
+                library = { vim.env.VIMRUNTIME },
+                checkThirdParty = false,
+            },
+        },
+    },
+})
+vim.lsp.enable("lua_ls")
+
+vim.api.nvim_create_autocmd("LspAttach", {
+    group = vim.api.nvim_create_augroup("my_lsp_attach", { clear = true }),
+    callback = function(event)
+        local nmap = function(key, func, desc)
+            vim.keymap.set("n", key, func, { buffer = event.buf, desc = desc })
+        end
+        nmap(keys.lsp.definition, vim.lsp.buf.definition, "definition")
+        nmap(keys.lsp.declaration, vim.lsp.buf.declaration, "declaration")
+        nmap(keys.lsp.implementation, vim.lsp.buf.implementation, "implementation")
+        nmap(keys.lsp.usages, vim.lsp.buf.references, "usages")
+        nmap(keys.lsp.type_definition, vim.lsp.buf.type_definition, "type definition")
+        nmap(keys.lsp.rename, vim.lsp.buf.rename, "rename")
+        nmap(keys.lsp.code_actions, vim.lsp.buf.code_action, "code action")
+        nmap(keys.lsp.hover, vim.lsp.buf.hover, "hover documentation")
+        nmap(keys.lsp.signature_help, vim.lsp.buf.signature_help, "signature help")
+        nmap(keys.lsp.line_diagnostic, vim.diagnostic.open_float, "line diagnostic")
+        nmap(keys.diagnostic.prev, function()
+            vim.diagnostic.jump({ count = -1, float = true })
+        end, "prev diagnostic")
+        nmap(keys.diagnostic.next, function()
+            vim.diagnostic.jump({ count = 1, float = true })
+        end, "next diagnostic")
+        nmap("<Leader>g*", function()
+            vim.cmd("e " .. vim.lsp.log.get_filename())
+        end, "get log path")
+    end,
+})
+
+-- Configure winbar
 -- match the theming of the statusline
 -- active buffer
 vim.api.nvim_set_hl(0, "WinBar", { link = "StatusLine" })
@@ -468,7 +510,7 @@ vim.api.nvim_create_autocmd({ "BufFilePost", "DirChanged" }, {
     end,
 })
 
--- Custom statusline
+-- Configure statusline
 -- Disable showing mode in the message area
 vim.opt.showmode = false
 -- Maps the first character of Neovim's mode code (see :help mode())
