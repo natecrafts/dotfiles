@@ -609,6 +609,25 @@ local function update_statusline(mode)
         end
     end
 
+    -- Diagnostics
+    local diag_counts = vim.diagnostic.count(0)
+    local diag_parts = {}
+    local diag_levels = {
+        { vim.diagnostic.severity.ERROR, "StatusLineDiagError", "E" },
+        { vim.diagnostic.severity.WARN, "StatusLineDiagWarn", "W" },
+        { vim.diagnostic.severity.INFO, "StatusLineDiagInfo", "I" },
+        { vim.diagnostic.severity.HINT, "StatusLineDiagHint", "H" },
+    }
+    for _, level in ipairs(diag_levels) do
+        local count = diag_counts[level[1]] or 0
+        if count > 0 then
+            table.insert(diag_parts, "%#" .. level[2] .. "#" .. level[3] .. count .. "%*")
+        end
+    end
+    if #diag_parts > 0 then
+        table.insert(left, table.concat(diag_parts, " "))
+    end
+
     local right = {}
 
     -- Location
@@ -638,6 +657,18 @@ local function update_statusline(mode)
     if ft ~= "" then
         ft = ft:gsub("%%", "%%%%")
         table.insert(right, ft)
+    end
+
+    -- Active LSP clients
+    local clients = vim.lsp.get_clients({ bufnr = 0 })
+    if #clients > 0 then
+        local names = {}
+        for _, client in ipairs(clients) do
+            local name = client.name:gsub("%%", "%%%%")
+            table.insert(names, name)
+        end
+        table.sort(names)
+        table.insert(right, table.concat(names, "/"))
     end
 
     -- Indentation
@@ -693,6 +724,29 @@ vim.api.nvim_create_autocmd("User", {
     pattern = "GitSignsUpdate",
     callback = function(args)
         if args.data and args.data.buffer ~= vim.api.nvim_get_current_buf() then
+            return
+        end
+        update_statusline()
+    end,
+})
+vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
+    group = statusline_group,
+    callback = function(args)
+        if args.buf ~= vim.api.nvim_get_current_buf() then
+            return
+        end
+        -- LspDetach fires before Neovim finishes removing the client from the
+        -- buffer's client list. Queue update_statusline on the next event loop
+        -- tick so it runs after teardown completes and queries the updated list.
+        vim.schedule(function()
+            update_statusline()
+        end)
+    end,
+})
+vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = statusline_group,
+    callback = function(args)
+        if args.buf ~= vim.api.nvim_get_current_buf() then
             return
         end
         update_statusline()
