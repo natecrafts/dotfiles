@@ -1,0 +1,8 @@
+{
+  "colorScheme": "adaptive",
+  "lightColorScheme": "catppuccin-latte",
+  "darkColorScheme": "catppuccin-frappe",
+  "editorMode": "vim",
+  "enableTerminalSandbox": true,
+  "vimInsertFirst": true
+}
