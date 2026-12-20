@@ -1,0 +1,8 @@
+set -g @theme_bg           "#303446"
+set -g @theme_fg           "#c6d0f5"
+set -g @theme_bar_bg       "#292c3c"
+set -g @theme_accent       "#8caaee"
+set -g @theme_accent_fg    "#232634"
+set -g @theme_border_soft  "#414559"
+
+source-file ~/.config/tmux/themes/base-theme.tmux
