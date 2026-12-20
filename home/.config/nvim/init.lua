@@ -107,14 +107,23 @@ if vim.g.vscode then
 end
 
 local os_uname = vim.loop.os_uname()
-local os_name = os_uname.sysname
-local os_release = os_uname.release
-local is_on_windows = (string.find(string.lower(os_name), "windows") ~= nil)
-local is_on_linux = (os_name == "Linux")
-local is_on_mac = (os_name == "Darwin")
-local is_on_wsl2 = (is_on_linux and string.find(os_release, "WSL2") ~= nil)
+local os_name = nil
+local os_release = nil
+local is_on_windows = false
+local is_on_linux = false
+local is_on_mac = false
+local is_on_wsl2 = false
+if os_uname then
+    os_name = os_uname.sysname
+    os_release = os_uname.release
+    is_on_windows = (string.find(string.lower(os_name), "windows") ~= nil)
+    is_on_linux = (os_name == "Linux")
+    is_on_mac = (os_name == "Darwin")
+    is_on_wsl2 = (is_on_linux and string.find(os_release, "WSL2") ~= nil)
+end
 _ = is_on_mac
 _ = is_on_wsl2
+_ = is_on_windows
 
 -- Line numbers
 vim.opt.number = true
@@ -224,6 +233,8 @@ vim.api.nvim_create_autocmd("PackChanged", {
         local name = ev.data.spec.name
         local kind = ev.data.kind
         -- Handle plugins with specific set-up step here.
+        _ = name
+        _ = kind
     end,
 })
 
@@ -571,6 +582,10 @@ set_statusline_hl("StatusLineModeTerminal", "Special", true)
 set_statusline_hl("StatusLineGitAdd", "GitSignsAdd")
 set_statusline_hl("StatusLineGitChange", "GitSignsChange")
 set_statusline_hl("StatusLineGitDelete", "GitSignsDelete")
+set_statusline_hl("StatusLineDiagError", "DiagnosticError")
+set_statusline_hl("StatusLineDiagWarn", "DiagnosticWarn")
+set_statusline_hl("StatusLineDiagInfo", "DiagnosticInfo")
+set_statusline_hl("StatusLineDiagHint", "DiagnosticHint")
 
 local function update_statusline(mode)
     local left = {}
@@ -643,7 +658,7 @@ local function update_statusline(mode)
     -- Line endings: only show if differ from unix/LF
     local ff = vim.bo.fileformat
     if ff ~= "" and ff ~= "unix" then
-        local ff_label = ff
+        local ff_label
         if ff == "dos" then
             ff_label = "CRLF"
         elseif ff == "mac" then
@@ -697,7 +712,8 @@ local statusline_group =
 vim.api.nvim_create_autocmd("ModeChanged", {
     group = statusline_group,
     callback = function()
-        update_statusline(vim.v.event.new_mode)
+        -- Neovim populates new_mode on vim.v.event for ModeChanged (see :help ModeChanged).
+        update_statusline(vim.v.event["new_mode"])
     end,
 })
 vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost", "FileType" }, {
