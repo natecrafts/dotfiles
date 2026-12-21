@@ -558,12 +558,19 @@ vim.api.nvim_set_hl(0, "WinBar", { link = "StatusLine" })
 -- inactive buffer
 vim.api.nvim_set_hl(0, "WinBarNC", { link = "StatusLineNC" })
 
+-- Neovim has no built-in helper to detect floating windows. Normal windows
+-- have an empty `relative` field; floating windows set it to "editor", "win",
+-- or "cursor" depending on what they are anchored to.
+local function is_floating_win(winid)
+    return vim.api.nvim_win_get_config(winid).relative ~= ""
+end
+
 local function update_winbar(winid)
     if not vim.api.nvim_win_is_valid(winid) then
         return
     end
     -- Skip floating windows so popups do not get a winbar
-    if vim.api.nvim_win_get_config(winid).relative ~= "" then
+    if is_floating_win(winid) then
         return
     end
 
@@ -760,6 +767,29 @@ end
 
 update_statusline()
 
+--- Schedule a statusline refresh for the next event loop tick, skipping
+--- floating windows and updates for buffers not shown in the active window.
+---@param bufnr integer|nil Target buffer, or nil to skip the buffer check.
+local function schedule_statusline_update(bufnr)
+    -- Buffer-scoped autocmds (e.g. DiagnosticChanged, FileType) can run inside
+    -- a temporary "autocmd window" or floating buffer, where both
+    -- nvim_get_current_buf() and nvim_win_get_buf(0) temporarily match that
+    -- background buffer (see :help nvim_exec_autocmds() and :help nvim_buf_call()).
+    --
+    -- Defer to the next event loop tick so that:
+    -- 1. Neovim has exited any temporary window and restored the real active window.
+    -- 2. In-progress state changes (e.g. LspDetach removing a client) have finished.
+    vim.schedule(function()
+        if is_floating_win(0) then
+            return
+        end
+        if bufnr ~= nil and bufnr ~= vim.api.nvim_win_get_buf(0) then
+            return
+        end
+        update_statusline()
+    end)
+end
+
 local statusline_group =
     vim.api.nvim_create_augroup("custom_statusline", { clear = true })
 
@@ -772,8 +802,8 @@ vim.api.nvim_create_autocmd("ModeChanged", {
 })
 vim.api.nvim_create_autocmd({ "BufEnter", "BufReadPost", "FileType" }, {
     group = statusline_group,
-    callback = function()
-        update_statusline()
+    callback = function(args)
+        schedule_statusline_update(args.buf)
     end,
 })
 vim.api.nvim_create_autocmd("OptionSet", {
@@ -785,40 +815,29 @@ vim.api.nvim_create_autocmd("OptionSet", {
         "shiftwidth",
         "tabstop",
     },
-    callback = function()
-        update_statusline()
+    callback = function(args)
+        -- OptionSet's pattern only matches the option name, not the buffer.
+        -- schedule_statusline_update filters to the active normal window.
+        schedule_statusline_update(args.buf)
     end,
 })
 vim.api.nvim_create_autocmd("User", {
     group = statusline_group,
     pattern = "GitSignsUpdate",
     callback = function(args)
-        if args.data and args.data.buffer ~= vim.api.nvim_get_current_buf() then
-            return
-        end
-        update_statusline()
+        local bufnr = args.data and args.data.buffer
+        schedule_statusline_update(bufnr)
     end,
 })
 vim.api.nvim_create_autocmd({ "LspAttach", "LspDetach" }, {
     group = statusline_group,
     callback = function(args)
-        if args.buf ~= vim.api.nvim_get_current_buf() then
-            return
-        end
-        -- LspDetach fires before Neovim finishes removing the client from the
-        -- buffer's client list. Queue update_statusline on the next event loop
-        -- tick so it runs after teardown completes and queries the updated list.
-        vim.schedule(function()
-            update_statusline()
-        end)
+        schedule_statusline_update(args.buf)
     end,
 })
 vim.api.nvim_create_autocmd("DiagnosticChanged", {
     group = statusline_group,
     callback = function(args)
-        if args.buf ~= vim.api.nvim_get_current_buf() then
-            return
-        end
-        update_statusline()
+        schedule_statusline_update(args.buf)
     end,
 })
