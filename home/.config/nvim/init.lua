@@ -462,7 +462,13 @@ vim.pack.add({
         version = "v2.0.0",
     },
 })
-require("fidget").setup()
+vim.api.nvim_create_autocmd({ "LspAttach", "LspProgress" }, {
+    group = vim.api.nvim_create_augroup("lazy_fidget", { clear = true }),
+    once = true,
+    callback = function()
+        require("fidget").setup()
+    end,
+})
 
 -- Configure LSP
 vim.lsp.config("*", {
@@ -841,3 +847,7 @@ vim.api.nvim_create_autocmd("DiagnosticChanged", {
         schedule_statusline_update(args.buf)
     end,
 })
+
+-- NOTE:
+-- Profile start-up time with:
+-- nvim --startuptime nvim-startuptime.log +qa
