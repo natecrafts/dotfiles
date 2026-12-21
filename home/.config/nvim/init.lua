@@ -455,6 +455,15 @@ vim.api.nvim_create_user_command("F", function()
     require("conform").format({ bufnr = 0 })
 end, {})
 
+-- Plugin: fidget - progress indicator
+vim.pack.add({
+    {
+        src = "https://github.com/j-hui/fidget.nvim",
+        version = "v2.0.0",
+    },
+})
+require("fidget").setup()
+
 -- Configure LSP
 vim.lsp.config("*", {
     capabilities = require("blink.cmp").get_lsp_capabilities(),

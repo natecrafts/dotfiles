@@ -15,6 +15,11 @@
       "src": "https://github.com/stevearc/conform.nvim",
       "version": "'v9.1.0'"
     },
+    "fidget.nvim": {
+      "rev": "e1a07a5e46fb65a45a0c76870140bd2d16a73ebf",
+      "src": "https://github.com/j-hui/fidget.nvim",
+      "version": "'v2.0.0'"
+    },
     "fileline.nvim": {
       "rev": "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
       "src": "https://github.com/lewis6991/fileline.nvim",
