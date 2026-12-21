@@ -14,10 +14,10 @@ local keys = {
         resume = "<Leader>fo",
     },
     git = {
-        diffview = "<leader>hd",
-        preview = "<leader>hp",
-        reset = "<leader>hr",
-        stage = "<leader>hs",
+        diffview = "<Leader>hd",
+        preview = "<Leader>hp",
+        reset = "<Leader>hr",
+        stage = "<Leader>hs",
         -- nav
         prev_hunk = "[c",
         next_hunk = "]c",
@@ -413,6 +413,46 @@ require("blink.cmp").setup({
     },
 })
 
+-- Plugin: conform - formatting
+vim.pack.add({
+    {
+        src = "https://github.com/stevearc/conform.nvim",
+        version = "v9.1.0",
+    },
+})
+require("conform").setup({
+    notify_on_error = false,
+    -- Run :ConformInfo to see available formatters.
+    formatters_by_ft = {
+        cpp = { "clang-format" },
+        go = { "gofmt" },
+        lua = { "stylua" },
+        rust = { "rustfmt" },
+        -- Run multiple formatters sequentially
+        python = { "isort", "black" },
+        -- Use a sub-list to run only the first available formatter
+        javascript = { "prettierd", "prettier", stop_after_first = true },
+        typescript = { "prettierd", "prettier", stop_after_first = true },
+    },
+})
+local auto_format_filetypes = {
+    go = true,
+    lua = true,
+}
+vim.api.nvim_create_autocmd("BufWritePre", {
+    group = vim.api.nvim_create_augroup("format_on_save", { clear = true }),
+    callback = function(args)
+        local filetype = vim.bo[args.buf].filetype
+        if not auto_format_filetypes[filetype] then
+            return
+        end
+        require("conform").format({ bufnr = args.buf })
+    end,
+})
+vim.api.nvim_create_user_command("F", function()
+    require("conform").format({ bufnr = 0 })
+end, {})
+
 -- Configure LSP
 vim.lsp.config("*", {
     capabilities = require("blink.cmp").get_lsp_capabilities(),
@@ -462,7 +502,7 @@ vim.lsp.config("clangd", {
 
 vim.lsp.enable({ "lua_ls", "clangd" })
 
-local lsp_formatting_servers = {
+local lsp_format_servers = {
     -- Add server names here to allow LSP formatting, e.g.:
     -- rust_analyzer = true,
 }
@@ -471,7 +511,7 @@ vim.api.nvim_create_autocmd("LspAttach", {
     group = vim.api.nvim_create_augroup("my_lsp_attach", { clear = true }),
     callback = function(event)
         local client = vim.lsp.get_client_by_id(event.data.client_id)
-        if client and not lsp_formatting_servers[client.name] then
+        if client and not lsp_format_servers[client.name] then
             client.server_capabilities.documentFormattingProvider = false
             client.server_capabilities.documentRangeFormattingProvider = false
         end
@@ -636,7 +676,10 @@ local function update_statusline(mode)
     for _, level in ipairs(diag_levels) do
         local count = diag_counts[level[1]] or 0
         if count > 0 then
-            table.insert(diag_parts, "%#" .. level[2] .. "#" .. level[3] .. count .. "%*")
+            table.insert(
+                diag_parts,
+                "%#" .. level[2] .. "#" .. level[3] .. count .. "%*"
+            )
         end
     end
     if #diag_parts > 0 then

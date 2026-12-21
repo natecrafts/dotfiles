@@ -1,3 +1,10 @@
+# We need a copy of this file at the global config location
+# ~/.config/stylua/stylua.toml so that configuration files opened using
+# absolute paths (e.g. $MYVIMRC in nvim) are also formatted consistently.
+#
+# Create the symlink from the repository root:
+# ln -s ../../../stylua.toml home/.config/stylua/stylua.toml
+
 column_width = 88
 indent_type = "Spaces"
 indent_width = 4
