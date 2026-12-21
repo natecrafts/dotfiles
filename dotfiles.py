@@ -15,8 +15,18 @@ from typing import Literal
 
 if sys.version_info < (3, 11):  # noqa: UP036
     sys.exit("Python 3.11 or newer is required.")
-else:
-    import tomllib
+
+# Exact paths relative to the repository root. Use / between path components.
+# No globs. A matching directory is skipped with its contents. A matching symlink
+# is skipped by its own path, not its target.
+EXCLUDED_PATHS = frozenset(
+    {
+        ".git",
+        ".venv",
+        "README.md",
+        "home/.config/mise/README.md",
+    }
+)
 
 
 def find_source_error(path: Path) -> str | None:
@@ -49,52 +59,6 @@ def find_source_error(path: Path) -> str | None:
     if not (stat.S_ISREG(mode) or stat.S_ISDIR(mode)):
         return "Unsupported source type: expected a regular file or directory."
     return None
-
-
-def load_ignore_config(
-    toml_text: str, *, source_name: str = "ignore config"
-) -> frozenset[str]:
-    try:
-        config = tomllib.loads(toml_text)
-    except tomllib.TOMLDecodeError as error:
-        raise ValueError(f"{source_name}: {error}") from error
-
-    unknown = config.keys() - {"ignore"}
-    if unknown:
-        raise ValueError(
-            f"{source_name}: unknown top-level keys: {', '.join(sorted(unknown))}"
-        )
-
-    ignore_section = config.get("ignore", {})
-    if not isinstance(ignore_section, dict):
-        raise ValueError(f"{source_name}: ignore must be a table")
-    unknown = ignore_section.keys() - {"excluded_paths"}
-    if unknown:
-        raise ValueError(
-            f"{source_name}: unknown ignore keys: {', '.join(sorted(unknown))}"
-        )
-
-    raw_paths = ignore_section.get("excluded_paths", [])
-    if not isinstance(raw_paths, list):
-        raise ValueError(
-            f"{source_name}: ignore.excluded_paths must be a TOML array, "
-            f"got {type(raw_paths).__name__}"
-        )
-    excluded_paths = []
-    for index, path in enumerate(raw_paths):
-        if not isinstance(path, str):
-            raise ValueError(
-                f"{source_name}: ignore.excluded_paths[{index}] must be a string, "
-                f"got {type(path).__name__}"
-            )
-        parts = path.split("/")
-        if any(part in ("", ".", "..") for part in parts):
-            raise ValueError(
-                f"{source_name}: ignore.excluded_paths[{index}] must be a "
-                f"relative path, got {path!r}"
-            )
-        excluded_paths.append(path)
-    return frozenset(excluded_paths)
 
 
 @dataclass(frozen=True)
@@ -180,7 +144,7 @@ def collect_source_entries(
     for src_dir in src_dirs:
         exclusion = find_source_exclusion(src_dir, repo_root, excluded_paths)
         if exclusion is not None:
-            reason = f"Excluded by ignore.excluded_paths: {exclusion!r}."
+            reason = f"Excluded by EXCLUDED_PATHS: {exclusion!r}."
             errors.append(ValidationError(src_dir, dest_dir, reason))
     if errors:
         return entries, errors
@@ -455,16 +419,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         src_dirs, dest_dir = validate_directories(args.src_dirs, args.dest_dir)
 
-        config_path = Path(__file__).resolve().with_name("dotfiles.toml")
-        excluded_paths = load_ignore_config(
-            toml_text=config_path.read_text(encoding="utf-8"),
-            source_name=str(config_path),
-        )
         success = install(
             src_dirs=src_dirs,
             dest_dir=dest_dir,
-            excluded_paths=excluded_paths,
-            repo_root=config_path.parent,
+            excluded_paths=EXCLUDED_PATHS,
+            repo_root=Path(__file__).resolve().parent,
             dry_run=args.dry_run,
             verbose=args.verbose,
         )

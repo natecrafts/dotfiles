@@ -259,7 +259,7 @@ def test_explicitly_excluded_source_prevents_other_installs(
     assert not result
     output = capsys.readouterr().out
     assert str(tmp_path / "home/private") in output
-    assert "ignore.excluded_paths" in output
+    assert "EXCLUDED_PATHS" in output
     assert "notes.txt" not in output
     assert read_filesystem(tmp_path) == initial_state
 

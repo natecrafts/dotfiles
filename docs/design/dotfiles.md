@@ -76,11 +76,16 @@ destination/
 
 ## Excluding entries
 
-List exact paths relative to the repository root in `dotfiles.toml`:
+List exact paths relative to the repository root in `EXCLUDED_PATHS` inside
+`dotfiles.py`:
 
-```toml
-[ignore]
-excluded_paths = ["home/README.md", "home/private"]
+```python
+EXCLUDED_PATHS = frozenset(
+    {
+        "home/README.md",
+        "home/private",
+    }
+)
 ```
 
 Installing `home` now skips `home/README.md` and the entire `home/private`
