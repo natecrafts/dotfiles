@@ -470,22 +470,25 @@ vim.api.nvim_create_autocmd({ "LspAttach", "LspProgress" }, {
     end,
 })
 
+-- Plugin: nvim-lspconfig - default LSP server configurations
+-- Use this to simplify configuring language server with "sane defaults".
+-- We do not call require("lspconfig") directly anywhere, since nvim-lspconfig
+-- ships per-server defaults as lsp/<server>.lua files on the runtimepath.
+-- When vim.lsp.enable() is called and a matching filetype opens, Neovim
+-- auto-loads those files lazily and merges any vim.lsp.config() overrides
+-- below on top of them.
+vim.pack.add({
+    {
+        src = "https://github.com/neovim/nvim-lspconfig",
+    },
+})
+
 -- Configure LSP
 vim.lsp.config("*", {
     capabilities = require("blink.cmp").get_lsp_capabilities(),
 })
 
 vim.lsp.config("lua_ls", {
-    cmd = { "lua-language-server" },
-    filetypes = { "lua" },
-    root_markers = {
-        ".luarc.json",
-        ".luarc.jsonc",
-        ".luacheckrc",
-        ".stylua.toml",
-        "stylua.toml",
-        ".git",
-    },
     settings = {
         Lua = {
             runtime = { version = "LuaJIT" },
@@ -503,21 +506,7 @@ vim.lsp.config("lua_ls", {
     },
 })
 
-vim.lsp.config("clangd", {
-    cmd = { "clangd" },
-    filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
-    root_markers = {
-        ".clangd",
-        ".clang-tidy",
-        ".clang-format",
-        "compile_commands.json",
-        "compile_flags.txt",
-        "configure.ac",
-        ".git",
-    },
-})
-
-vim.lsp.enable({ "lua_ls", "clangd" })
+vim.lsp.enable({ "clangd", "lua_ls" })
 
 local lsp_format_servers = {
     -- Add server names here to allow LSP formatting, e.g.:

@@ -35,6 +35,10 @@
       "src": "https://github.com/lewis6991/gitsigns.nvim",
       "version": "'af9d944f1975414b5642cc189fb80af65f04d547'"
     },
+    "nvim-lspconfig": {
+      "rev": "69e09c3172550c5c345ebdde6e57e9967733c0d9",
+      "src": "https://github.com/neovim/nvim-lspconfig"
+    },
     "quicker.nvim": {
       "rev": "4a6883cb13fe097a20a046eb55f6dffd239276e3",
       "src": "https://github.com/stevearc/quicker.nvim",
