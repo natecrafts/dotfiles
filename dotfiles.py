@@ -260,7 +260,10 @@ def print_install_status(
 
 
 def report_validation_errors(
-    entries: Sequence[DesiredEntry], errors: Sequence[ValidationError]
+    entries: Sequence[DesiredEntry],
+    errors: Sequence[ValidationError],
+    *,
+    verbose: bool = False,
 ) -> None:
     for error in errors:
         print_install_status(
@@ -269,6 +272,8 @@ def report_validation_errors(
             status="FAIL",
             reason=error.reason,
         )
+    if not verbose:
+        return
     failed_src_paths = {error.src_path for error in errors}
     for entry in entries:
         if entry.kind == "symlink" and entry.src_path not in failed_src_paths:
@@ -301,7 +306,9 @@ def ensure_entry(
     return "SUCCESS"
 
 
-def run_install(entries: Sequence[DesiredEntry], *, dry_run: bool) -> bool:
+def run_install(
+    entries: Sequence[DesiredEntry], *, dry_run: bool, verbose: bool = False
+) -> bool:
     failed = False
     for entry in entries:
         reason = None
@@ -314,7 +321,11 @@ def run_install(entries: Sequence[DesiredEntry], *, dry_run: bool) -> bool:
                 status = "FAIL"
                 reason = str(error)
                 failed = True
-        if entry.kind == "symlink" or status == "FAIL":
+        should_print = status == "FAIL" or (
+            entry.kind == "symlink"
+            and (verbose or status in ("SUCCESS", "WOULD_CREATE"))
+        )
+        if should_print:
             print_install_status(
                 src_path=str(entry.src_path),
                 dest_path=str(entry.dest_path),
@@ -331,6 +342,7 @@ def install(
     repo_root: Path,
     *,
     dry_run: bool,
+    verbose: bool = False,
 ) -> bool:
     """Return whether installation or dry-run validation succeeded."""
     entries, errors = collect_source_entries(
@@ -340,9 +352,9 @@ def install(
     entries.sort(key=lambda entry: entry.dest_path)
     errors.extend(validate_destinations(entries, src_dirs))
     if errors:
-        report_validation_errors(entries, errors)
+        report_validation_errors(entries, errors, verbose=verbose)
         return False
-    return run_install(entries, dry_run=dry_run)
+    return run_install(entries, dry_run=dry_run, verbose=verbose)
 
 
 def validate_directory(raw_path: str, *, role: str) -> Path:
@@ -427,6 +439,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         action="store_true",
         help="show what install would do without making changes",
     )
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="show unchanged and skipped symlinks in addition to changes and failures",
+    )
     try:
         args = parser.parse_args(argv)
     except SystemExit as error:
@@ -448,6 +466,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             excluded_paths=excluded_paths,
             repo_root=config_path.parent,
             dry_run=args.dry_run,
+            verbose=args.verbose,
         )
         return 0 if success else 1
     except (OSError, RuntimeError, ValueError) as error:

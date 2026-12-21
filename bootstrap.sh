@@ -7,6 +7,14 @@ fail() {
     exit 1
 }
 
+verbose=
+for arg in "$@"; do
+    case "$arg" in
+        -v | --verbose) verbose=--verbose ;;
+        *) fail "unknown argument: $arg" ;;
+    esac
+done
+
 : "${HOME:?HOME is required}"
 # Run from the script's directory so dotfiles.py and home resolve correctly.
 # Clear CDPATH so cd doesn't search elsewhere for a relative directory.
@@ -49,4 +57,7 @@ else
     ln -s "$python" "$link"
 fi
 
+if [ -n "$verbose" ]; then
+    exec "$link" dotfiles.py home --verbose
+fi
 exec "$link" dotfiles.py home

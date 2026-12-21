@@ -600,6 +600,7 @@ def test_inaccessible_destination_does_not_hide_other_errors(
             excluded_paths=set(),
             repo_root=tmp_path,
             dry_run=False,
+            verbose=True,
         )
     finally:
         locked.chmod(0o700)

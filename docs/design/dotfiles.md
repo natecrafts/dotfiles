@@ -16,6 +16,7 @@ treat them as the same name. The installer doesn't check for this.
 
 On a new machine, run `sh bootstrap.sh` first from the repository root.
 It sets up the Python interpreter used by the other scripts and installs `home`.
+Pass `--verbose` (or `-v`) to forward verbose reporting to `dotfiles.py`.
 
 - Linux requires Python 3.11 or newer at `/usr/bin/python3`.
 - macOS requires Homebrew in its standard location. `bootstrap.sh` runs
@@ -40,7 +41,9 @@ mkdir destination
 "$HOME/.local/bin/python3" dotfiles.py home linux --dest-dir destination
 ```
 
-Both previews and installs report each source file and symlink. Real directories
+By default, both previews and installs report only changes (`SUCCESS` or
+`WOULD_CREATE`) and failures (`FAIL`). Pass `--verbose` (`-v`) to also report
+unchanged (`ALREADY_LINKED`) and skipped (`NOT_RUN`) symlinks. Real directories
 are created as needed and reported only if something goes wrong.
 
 ## Examples

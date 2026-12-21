@@ -312,7 +312,7 @@ def test_install_creates_relative_symlink_to_src_file(
     assert capsys.readouterr().out == f"{settings_file} -> {dest_link} ... SUCCESS\n"
 
 
-def test_install_reports_correct_existing_symlink_as_already_linked(
+def test_install_hides_correct_existing_symlink_by_default(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     src_dir = tmp_path / "source"
@@ -325,10 +325,46 @@ def test_install_reports_correct_existing_symlink_as_already_linked(
     dest_link.symlink_to("../source/settings.toml")
 
     assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 0
+    assert capsys.readouterr().out == ""
+    assert dest_link.readlink() == Path("../source/settings.toml")
+
+
+def test_install_verbose_reports_correct_existing_symlink_as_already_linked(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src_dir = tmp_path / "source"
+    dest_dir = tmp_path / "destination"
+    src_dir.mkdir()
+    dest_dir.mkdir()
+    settings_file = src_dir / "settings.toml"
+    settings_file.touch()
+    dest_link = dest_dir / "settings.toml"
+    dest_link.symlink_to("../source/settings.toml")
+
+    assert main([str(src_dir), "--dest-dir", str(dest_dir), "--verbose"]) == 0
     assert capsys.readouterr().out.splitlines() == [
         f"{settings_file} -> {dest_link} ... ALREADY_LINKED",
     ]
     assert dest_link.readlink() == Path("../source/settings.toml")
+
+
+def test_dry_run_hides_already_linked_symlink_and_shows_new_one(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src_dir = tmp_path / "source"
+    dest_dir = tmp_path / "destination"
+    src_dir.mkdir()
+    dest_dir.mkdir()
+    existing_file = src_dir / "existing.toml"
+    existing_file.touch()
+    (dest_dir / "existing.toml").symlink_to("../source/existing.toml")
+    new_file = src_dir / "new.toml"
+    new_file.touch()
+
+    assert main([str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"{new_file} -> {dest_dir}/new.toml ... WOULD_CREATE",
+    ]
 
 
 def test_dry_run_reports_conflicts_without_changing_the_tree(
@@ -378,7 +414,7 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     create_filesystem(tmp_path, initial_state)
     src_dir = tmp_path / "source"
     dest_dir = tmp_path / "destination"
-    args = [str(src_dir), "--dest-dir", str(dest_dir), "--dry-run"]
+    args = [str(src_dir), "--dest-dir", str(dest_dir), "--dry-run", "-v"]
 
     assert main(args) == 1
     output = capsys.readouterr().out
@@ -402,6 +438,22 @@ def test_dry_run_reports_invalid_sources_even_below_a_destination_conflict(
     assert str(src_dir / "circular-link") in output
     assert "The chain is too long or circular." in output
     assert read_filesystem(tmp_path) == initial_state
+
+
+def test_validation_failure_hides_not_run_entries_by_default(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    src_dir = tmp_path / "source"
+    dest_dir = tmp_path / "destination"
+    src_dir.mkdir()
+    dest_dir.mkdir()
+    (src_dir / "valid.toml").touch()
+    (src_dir / "broken-link").symlink_to("missing.toml")
+
+    assert main([str(src_dir), "--dest-dir", str(dest_dir)]) == 1
+    output = capsys.readouterr().out
+    assert "FAIL: The source is a symlink." in output
+    assert "NOT_RUN" not in output
 
 
 def test_reports_both_sources_claiming_the_same_file(
