@@ -26,6 +26,7 @@ local keys = {
         filetree = "<Leader>ve",
         quickfixlist = "<Leader>vq",
         loclist = "<Leader>vl",
+        git_blame = "<Leader>vb",
     },
     lsp = {
         code_actions = "<Leader>ga",
@@ -200,8 +201,8 @@ end, {})
 -- Reload init.lua
 -- vim.keymap.set("n", "<F12>", ":luafile ~/.config/nvim/init.lua<CR>")
 -- Quickfix list
-vim.keymap.set("n", keys.quickfix.prev, "<cmd>cprevious<CR>")
-vim.keymap.set("n", keys.quickfix.next, "<cmd>cnext<CR>")
+vim.keymap.set("n", keys.quickfix.prev, "<Cmd>cprevious<CR>")
+vim.keymap.set("n", keys.quickfix.next, "<Cmd>cnext<CR>")
 -- Smart dd: if empty line, delete without overriding the "" register
 vim.keymap.set("n", "dd", function()
     if vim.api.nvim_get_current_line():match("^%s*$") then
@@ -311,6 +312,7 @@ require("gitsigns").setup({
         end, "stage/unstage selected lines")
     end,
 })
+vim.keymap.set("n", keys.view.git_blame, "<Cmd>Gitsigns blame<CR>")
 
 -- Plugin: quicker - better quick-fix list
 vim.pack.add({
