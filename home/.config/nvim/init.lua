@@ -18,6 +18,7 @@ local keys = {
         preview = "<Leader>hp",
         reset = "<Leader>hr",
         stage = "<Leader>hs",
+        blame = "<Leader>hb",
         -- nav
         prev_hunk = "[c",
         next_hunk = "]c",
@@ -26,7 +27,6 @@ local keys = {
         filetree = "<Leader>ve",
         quickfixlist = "<Leader>vq",
         loclist = "<Leader>vl",
-        git_blame = "<Leader>vb",
     },
     lsp = {
         code_actions = "<Leader>ga",
@@ -312,7 +312,7 @@ require("gitsigns").setup({
         end, "stage/unstage selected lines")
     end,
 })
-vim.keymap.set("n", keys.view.git_blame, "<Cmd>Gitsigns blame<CR>")
+vim.keymap.set("n", keys.git.blame, "<Cmd>Gitsigns blame<CR>")
 
 -- Plugin: quicker - better quick-fix list
 vim.pack.add({
