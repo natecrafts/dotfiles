@@ -75,13 +75,6 @@ class ValidationError:
     reason: str
 
 
-def find_containing_src_dir(path: Path, src_dirs: Sequence[Path]) -> Path | None:
-    for src_dir in src_dirs:
-        if path.is_relative_to(src_dir):
-            return src_dir
-    return None
-
-
 def is_correct_symlink(dest_path: Path, src_path: Path) -> bool:
     if not dest_path.is_symlink():
         return False
@@ -191,7 +184,11 @@ def validate_destinations(
             continue
 
         claims = list(group)
-        containing_src_dir = find_containing_src_dir(dest_path, src_dirs)
+        containing_src_dir = None
+        for src_dir in src_dirs:
+            if dest_path.is_relative_to(src_dir):
+                containing_src_dir = src_dir
+                break
         reason: str | None
         if containing_src_dir is not None:
             reason = f"Target overlaps source directory {containing_src_dir}."
