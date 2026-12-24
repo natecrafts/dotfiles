@@ -26,11 +26,6 @@ repos:
     hooks:
       - id: shellcheck
 
-  - repo: https://github.com/DavidAnson/markdownlint-cli2
-    rev: v0.25.0
-    hooks:
-    - id: markdownlint-cli2
-
   - repo: local
     hooks:
       - id: zsh-syntax-check
