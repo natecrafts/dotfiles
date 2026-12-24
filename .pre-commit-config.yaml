@@ -28,6 +28,14 @@ repos:
 
   - repo: local
     hooks:
+      - id: check-symlinks
+        name: check repository symlinks
+        entry: python3 symlinks.py
+        language: system
+        pass_filenames: false
+        # A deletion-only commit can break a link even when no files match the hook.
+        always_run: true
+
       - id: zsh-syntax-check
         name: zsh syntax check
         entry: ./check_zsh_syntax.sh
