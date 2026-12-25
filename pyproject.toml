@@ -1,6 +1,10 @@
 [dependency-groups]
 test = ["pytest>=8.3,<10"]
 
+[tool.pyrefly]
+# Kitty provides these modules in its bundled Python runtime.
+ignore-missing-imports = ["kitty.*", "kittens.*"]
+
 [tool.ruff]
 line-length = 88
 # Target the oldest Python version the script supports.

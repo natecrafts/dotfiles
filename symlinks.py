@@ -10,6 +10,7 @@ from pathlib import Path
 
 # Each file or directory maps to its link locations relative to the repo root.
 SYMLINKS = {
+    "kitty_open_file.py": ["home/.config/kitty/kitty_open_file.py"],
     "kitty_session_creator.py": ["home/.config/kitty/kitty_session_creator.py"],
     "kitty_session_picker.py": ["home/.config/kitty/kitty_session_picker.py"],
     "stylua.toml": ["home/.config/stylua/stylua.toml"],

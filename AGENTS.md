@@ -13,6 +13,7 @@
 - Explore individual scenarios when clarifying requirements. Before implementing, consolidate the agreed behavior into the simplest set of general rules. Prefer existing language, standard library or platform facilities over implementing special cases yourself. Preserve individual scenarios as tests where useful.
 - Define what is supported rather than enumerating everything that is unsupported. Prefer explicit errors for inputs outside that contract, but avoid introducing restrictions solely to simplify the implementation.
 - Keep changes proportional to the problem. Once the agreed requirements are satisfied and verified, stop. Distinguish necessary fixes from optional improvements, and avoid expanding the scope without approval.
+- When adding, moving, or removing a repository-managed symlink, update `SYMLINKS` in `symlinks.py` and run `python3 symlinks.py` to verify it.
 - When a non-obvious implementation choice reflects a deliberate design decision, consider leaving a concise comment explaining why. Avoid comments that merely restate the code.
 
 ## Text style

@@ -258,13 +258,6 @@ require("catppuccin").setup({
 })
 vim.cmd.colorscheme("catppuccin-nvim")
 
--- Plugin: fileline - allows opening file at location (line number and column)
-vim.pack.add({
-    {
-        src = "https://github.com/lewis6991/fileline.nvim",
-        version = "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
-    },
-})
 
 -- Plugin: gitsigns - git indicators
 vim.pack.add({
@@ -836,6 +829,129 @@ vim.api.nvim_create_autocmd("DiagnosticChanged", {
         schedule_statusline_update(args.buf)
     end,
 })
+
+-- Configure integration with kitty.
+-- Let the kitty file opener find this editor in its own tab.
+if vim.env.KITTY_WINDOW_ID and vim.v.servername ~= "" then
+    -- This autocmd is used to send messages to kitty to either set or unset
+    -- the nvim_socket value of the current neovim instance.
+    -- kitty uses the value of nvim_socket to enable opening files in this
+    -- neovim instance with Ctrl+Shift+Click.
+    vim.api.nvim_create_autocmd({
+        -- Set nvim_socket value on these events.
+        "VimEnter",
+        "VimResume",
+        -- Unset nvim_socket value on these events.
+        "VimSuspend",
+        "VimLeavePre",
+    }, {
+        group = vim.api.nvim_create_augroup("kitty_socket", { clear = true }),
+        callback = function(event)
+            local variable = "nvim_socket"
+            if event.event == "VimEnter" or event.event == "VimResume" then
+                variable = variable .. "=" .. vim.base64.encode(vim.v.servername)
+            end
+            -- \027] (ESC ]) starts the OSC command sent to kitty and \007
+            -- (BEL) ends it.
+            -- SetUserVar takes name=base64(value) to set a pane variable
+            -- and just the name to clear it.
+            -- See also
+            -- - :help nvim_ui_send()
+            -- - https://sw.kovidgoyal.net/kitty/mapping/#conditional-mappings-depending-on-the-state-of-the-focused-window
+            vim.api.nvim_ui_send("\027]1337;SetUserVar=" .. variable .. "\007")
+        end,
+    })
+end
+
+-- Configure open a file at a line, at a line:col location, or with a range of lines.
+-- Inspired by https://github.com/lewis6991/fileline.nvim
+--
+-- Both suffix styles support the same three locations.
+--   main.lua:10      main.lua(10)      Jump to line 10.
+--   main.lua:10:5    main.lua(10:5)    Jump to line 10, column 5.
+--   main.lua:10-20   main.lua(10-20)   Select lines 10 through 20 in Visual Line mode.
+--
+-- Lines and byte columns start at 1. Clamp both line numbers to the file's
+-- bounds before comparing them. Select the range only if the end comes
+-- after the start. Otherwise jump to the start without entering Visual mode.
+--
+-- For a 200-line file, both suffix styles follow these rules.
+--   main.lua:197-20    Reversed range. Jump to line 197.
+--   main.lua:197-197   Equal endpoints. Jump to line 197.
+--   main.lua:197-999   Select lines 197 through 200, inclusive.
+--   main.lua:201-999   Both endpoints become 200. Jump to line 200.
+--
+-- Keep these forms in sync with LOCATION in kitty_open_file.py.
+do
+    local function parse_location(path)
+        -- Strip the delimiters first. Both main.lua(10:5) and main.lua:10:5
+        -- give us "main.lua" and "10:5". The shortest matching path (.-)
+        -- keeps the column separator inside the location.
+        local file, location = path:match("^(.+)%(([%d:%-]+)%)$")
+        if not file then
+            file, location = path:match("^(.-):([%d:%-]+)$")
+        end
+        if not location then
+            return
+        end
+
+        -- Match the entire location so a partial range like "10-" is ignored.
+        -- Return the path, starting line, optional column and optional end line.
+        local line, column = location:match("^(%d+):(%d+)$")
+        if column then
+            return file, tonumber(line), tonumber(column)
+        end
+        local first, last = location:match("^(%d+)%-(%d+)$")
+        if last then
+            return file, tonumber(first), nil, tonumber(last)
+        end
+        if location:match("^%d+$") then
+            return file, tonumber(location)
+        end
+    end
+
+    local function open_location(event)
+        local file, line, column, last = parse_location(event.file)
+        if not file or vim.fn.filereadable(file) == 0 then
+            return
+        end
+
+        vim.cmd.edit({ vim.fn.fnameescape(file), mods = { keepalt = true } })
+        -- Let other BufNewFile callbacks finish before removing the placeholder.
+        vim.schedule(function()
+            if vim.api.nvim_buf_is_valid(event.buf) then
+                vim.api.nvim_buf_delete(event.buf, {})
+            end
+        end)
+
+        local count = vim.api.nvim_buf_line_count(0)
+        local function clamp_line(row)
+            return math.min(count, math.max(1, row))
+        end
+
+        local function jump(row, col)
+            vim.api.nvim_win_set_cursor(0, { row, math.max(0, col - 1) })
+            vim.cmd.normal({ "zv", bang = true })
+        end
+
+        line = clamp_line(line)
+        last = last and clamp_line(last)
+        jump(line, column or 1)
+        if last and last > line then
+            vim.cmd.normal({ "V", bang = true })
+            jump(last, 1)
+        end
+        vim.cmd.normal({ "zz", bang = true })
+    end
+
+    -- If a file named "main.lua:10" exists, Neovim opens it literally.
+    -- Otherwise BufNewFile lets us redirect to "main.lua" if it is readable.
+    vim.api.nvim_create_autocmd("BufNewFile", {
+        group = vim.api.nvim_create_augroup("file_location", { clear = true }),
+        nested = true,
+        callback = open_location,
+    })
+end
 
 -- NOTE:
 -- Profile start-up time with:

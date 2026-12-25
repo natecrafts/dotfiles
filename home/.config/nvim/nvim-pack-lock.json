@@ -20,11 +20,6 @@
       "src": "https://github.com/j-hui/fidget.nvim",
       "version": "'v2.0.0'"
     },
-    "fileline.nvim": {
-      "rev": "c116aa8dd7aa7e1db6938f872285e598dc9ee00b",
-      "src": "https://github.com/lewis6991/fileline.nvim",
-      "version": "'c116aa8dd7aa7e1db6938f872285e598dc9ee00b'"
-    },
     "fzf-lua": {
       "rev": "eabc3960f3b6748f4d799ab7d5774538b5150f4c",
       "src": "https://github.com/ibhagwan/fzf-lua",
