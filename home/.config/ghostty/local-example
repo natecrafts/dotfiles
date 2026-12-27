@@ -1,0 +1,13 @@
+# SPACING
+adjust-cell-height = 5
+
+# FONT
+# font-family = "JetBrains Mono"
+
+font-size = 20
+font-thicken = true
+# 0 to 255, MacOS only
+font-thicken-strength = 125
+
+# THEME
+theme = dark:Catppuccin Frappe,light:Catppuccin Latte

@@ -1,0 +1,20 @@
+# CURSOR
+cursor-style = block
+cursor-style-blink = false
+
+# FONT
+# No ligatures
+font-feature = "-calt"
+font-feature = "-liga"
+font-feature = "-dlig"
+
+# No bold or italic
+font-synthetic-style = no-bold-italic
+
+# KEYBOARD
+# Send ESC on Ctrl+[
+# See https://github.com/ghostty-org/ghostty/issues/2976#issuecomment-2544110951
+keybind = ctrl+left_bracket=text:\x1b
+
+# Optional local config file
+config-file = ?./local
