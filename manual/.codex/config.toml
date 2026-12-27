@@ -1,0 +1,4 @@
+[tui]
+vim_mode_default = true
+notifications = true
+notification_method = "osc9"

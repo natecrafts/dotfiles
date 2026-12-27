@@ -4,5 +4,6 @@
   "darkColorScheme": "catppuccin-frappe",
   "editorMode": "vim",
   "enableTerminalSandbox": true,
+  "notifications": true,
   "vimInsertFirst": true
 }
