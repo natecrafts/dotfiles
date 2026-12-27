@@ -26,7 +26,7 @@ local keys = {
     view = {
         filetree = "<Leader>ve",
         quickfixlist = "<Leader>vq",
-        loclist = "<Leader>vl",
+        undotree = "<Leader>vu",
     },
     lsp = {
         code_actions = "<Leader>ga",
@@ -189,43 +189,6 @@ vim.g.vimsyn_embed = "l"
 vim.opt.signcolumn = "auto:2"
 -- Global status bar
 vim.opt.laststatus = 3
--- Filtering quickfix
-vim.cmd.packadd("cfilter")
-
-vim.api.nvim_create_user_command("NL", function()
-    -- CRLF to LF
-    vim.cmd([[%s/\r\n/\r/e]])
-    -- Trailing whitespaces
-    vim.cmd([[%s/ *$//e]])
-end, {})
--- Reload init.lua
--- vim.keymap.set("n", "<F12>", ":luafile ~/.config/nvim/init.lua<CR>")
--- Quickfix list
-vim.keymap.set("n", keys.quickfix.prev, "<Cmd>cprevious<CR>")
-vim.keymap.set("n", keys.quickfix.next, "<Cmd>cnext<CR>")
--- Smart dd: if empty line, delete without overriding the "" register
-vim.keymap.set("n", "dd", function()
-    if vim.api.nvim_get_current_line():match("^%s*$") then
-        return '"_dd'
-    else
-        return "dd"
-    end
-end, { noremap = true, expr = true })
--- Move block
-vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
-vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
--- Keep cursor in the same position while doing line-appending
-vim.keymap.set("n", "J", "mzJ`z")
--- Center the cursor vertically when using C-u/d
-vim.keymap.set("n", "<C-d>", "<C-d>zz")
-vim.keymap.set("n", "<C-u>", "<C-u>zz")
--- Paste over a selection without losing the paste register
-vim.keymap.set("x", "<Leader>p", [["_dP]])
--- Copy path to current file to clipboard
-vim.keymap.set("n", "\\cp", function()
-    vim.cmd('let @+=expand("%:p")')
-    vim.notify("Copied current file path to clipboard.")
-end)
 
 local pack_group = vim.api.nvim_create_augroup("pack_hooks", { clear = true })
 vim.api.nvim_create_autocmd("PackChanged", {
@@ -239,25 +202,21 @@ vim.api.nvim_create_autocmd("PackChanged", {
     end,
 })
 
--- Plugin: catppuccin
--- neovim also has 'catppuccin' as a built-in colorscheme.
--- vim.cmd.colorscheme("catppuccin")
-vim.pack.add({
-    {
-        src = "https://github.com/catppuccin/nvim",
-        name = "catppuccin",
-        version = "v2.0.0",
-    },
-})
-require("catppuccin").setup({
-    flavour = "auto", -- latte, frappe, macchiato, mocha
-    background = {
-        light = "latte",
-        dark = "frappe",
-    },
-})
-vim.cmd.colorscheme("catppuccin-nvim")
-
+-- Configure colorscheme
+-- IMPORTANT: It is the terminal application notifying neovim to set the right
+-- value for background (light/dark), and not the OS.
+local mone_dir = vim.fn.expand("~/dev/mone")
+if vim.fn.isdirectory(mone_dir) then
+    vim.opt.rtp:prepend(mone_dir)
+    require("mone").setup({
+        -- contrast = "soft",
+        palette = "mone-river",
+        transparent = "false",
+    })
+    vim.cmd.colorscheme("mone")
+else
+    vim.cmd.colorscheme("catppuccin")
+end
 
 -- Plugin: gitsigns - git indicators
 vim.pack.add({
@@ -306,44 +265,6 @@ require("gitsigns").setup({
     end,
 })
 vim.keymap.set("n", keys.git.blame, "<Cmd>Gitsigns blame<CR>")
-
--- Plugin: quicker - better quick-fix list
-vim.pack.add({
-    {
-        src = "https://github.com/stevearc/quicker.nvim",
-        version = "v1.5.1",
-    },
-})
-
-vim.keymap.set("n", keys.view.quickfixlist, function()
-    require("quicker").toggle()
-end, { desc = "Toggle quickfix" })
-vim.keymap.set("n", keys.view.loclist, function()
-    require("quicker").toggle({ loclist = true })
-end, { desc = "Toggle loclist" })
-
-require("quicker").setup({
-    keys = {
-        {
-            ">",
-            function()
-                require("quicker").expand({
-                    before = 2,
-                    after = 2,
-                    add_to_existing = true,
-                })
-            end,
-            desc = "Expand quickfix context",
-        },
-        {
-            "<",
-            function()
-                require("quicker").collapse()
-            end,
-            desc = "Collapse quickfix context",
-        },
-    },
-})
 
 -- Plugin: fzf-lua - picker/fuzzy finder
 vim.pack.add({
@@ -499,7 +420,12 @@ vim.lsp.config("lua_ls", {
     },
 })
 
-vim.lsp.enable({ "clangd", "lua_ls" })
+vim.lsp.enable({
+    -- "clangd",
+    "lua_ls",
+    "pyrefly",
+    "tsc",
+})
 
 local lsp_format_servers = {
     -- Add server names here to allow LSP formatting, e.g.:
@@ -830,6 +756,18 @@ vim.api.nvim_create_autocmd("DiagnosticChanged", {
     end,
 })
 
+-- Configure quick-fix list
+-- Add :Cfilter command
+vim.cmd.packadd("cfilter")
+-- Quickfix list
+vim.keymap.set("n", keys.quickfix.prev, "<Cmd>cprevious<CR>")
+vim.keymap.set("n", keys.quickfix.next, "<Cmd>cnext<CR>")
+vim.keymap.set("n", keys.view.quickfixlist, "<Cmd>copen<CR>")
+
+-- Configure undotree
+vim.cmd.packadd("nvim.undotree")
+vim.keymap.set("n", keys.view.undotree, "<Cmd>Undotree<CR>")
+
 -- Configure integration with kitty.
 -- Let the kitty file opener find this editor in its own tab.
 if vim.env.KITTY_WINDOW_ID and vim.v.servername ~= "" then
@@ -952,6 +890,38 @@ do
         callback = open_location,
     })
 end
+
+-- Configure extra keymaps
+-- Move block
+vim.keymap.set("v", "J", ":m '>+1<CR>gv=gv")
+vim.keymap.set("v", "K", ":m '<-2<CR>gv=gv")
+-- Keep cursor in the same position while doing line-appending
+vim.keymap.set("n", "J", "mzJ`z")
+-- Center the cursor vertically when using C-u/d
+vim.keymap.set("n", "<C-d>", "<C-d>zz")
+vim.keymap.set("n", "<C-u>", "<C-u>zz")
+-- Paste over a selection without losing the paste register
+vim.keymap.set("x", "<Leader>p", [["_dP]])
+-- Smart dd: if empty line, delete without overriding the "" register
+vim.keymap.set("n", "dd", function()
+    if vim.api.nvim_get_current_line():match("^%s*$") then
+        return '"_dd'
+    else
+        return "dd"
+    end
+end, { noremap = true, expr = true })
+-- Command to fix new-line related issues
+vim.api.nvim_create_user_command("NL", function()
+    -- CRLF to LF
+    vim.cmd([[%s/\r\n/\r/e]])
+    -- Trailing whitespaces
+    vim.cmd([[%s/ *$//e]])
+end, {})
+-- Copy path to current file to clipboard
+vim.keymap.set("n", "\\cp", function()
+    vim.cmd('let @+=expand("%:p")')
+    vim.notify("Copied current file path to clipboard.")
+end)
 
 -- NOTE:
 -- Profile start-up time with:
