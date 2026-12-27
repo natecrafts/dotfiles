@@ -1,7 +1,7 @@
 {
   "colorScheme": "adaptive",
-  "lightColorScheme": "catppuccin-latte",
-  "darkColorScheme": "catppuccin-frappe",
+  "lightColorScheme": "<any>",
+  "darkColorScheme": "<any>",
   "editorMode": "vim",
   "enableTerminalSandbox": true,
   "notifications": true,
