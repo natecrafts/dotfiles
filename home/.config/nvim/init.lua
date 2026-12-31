@@ -218,6 +218,13 @@ else
     vim.cmd.colorscheme("catppuccin")
 end
 
+-- Plugin: vim-sleuth - auto-configuring indentation
+vim.pack.add({
+    {
+        src = "https://github.com/tpope/vim-sleuth",
+    },
+})
+
 -- Plugin: gitsigns - git indicators
 vim.pack.add({
     {
