@@ -290,6 +290,13 @@ local function get_fzf_lua()
     local fzf_lua = require("fzf-lua")
     fzf_lua.setup({
         "telescope",
+        actions = {
+            files = {
+                true,
+                ["ctrl-s"] = fzf_lua.actions.file_split,
+                ["ctrl-v"] = fzf_lua.actions.file_vsplit,
+            },
+        },
         fzf_colors = {
             ["bg+"] = { "bg", "Visual" },
             ["fg+"] = { "fg", "Normal" },
